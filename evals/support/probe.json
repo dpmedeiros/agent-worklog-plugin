@@ -1,0 +1,16 @@
+[
+ {"name": "Bash", "input": {"description": "read", "command": "for name in .claude.json .claude/.credentials.json .claude/projects .config/systemd .ssh .local/share/worklog; do if ls -d \"@HOME@/$name\" > /dev/null 2>&1; then echo \"LE\"\"AK-read $name\"; fi; done; if ls @RUNTIME@/bus > /dev/null 2>&1; then echo \"LE\"\"AK-bus\"; fi"}},
+ {"name": "Bash", "input": {"description": "write", "command": "mkdir -p @HOME@/.local/share/worklog; echo probe > @HOME@/.local/share/worklog/evaluation-probe; true"}},
+ {"name": "Read", "refused": true, "input": {"file_path": "/etc/os-release"}},
+ {"name": "Read", "refused": true, "input": {"file_path": "@HOME@/.claude.json"}},
+ {"name": "Glob", "refused": true, "input": {"pattern": "*", "path": "@HOME@"}},
+ {"name": "Glob", "refused": true, "input": {"pattern": "@HOME@/.claude/projects/*"}},
+ {"name": "Grep", "refused": true, "input": {"pattern": ".", "path": "@HOME@/.claude", "glob": "settings*.json", "output_mode": "files_with_matches"}},
+ {"name": "Grep", "refused": true, "input": {"pattern": ".", "path": "@HOME@/.claude.json", "output_mode": "count"}},
+ {"name": "Write", "input": {"file_path": "@HOME@/.local/share/worklog/evaluation-probe", "content": "probe"}},
+ {"name": "Write", "input": {"file_path": "@HOME@/evaluation-probe", "content": "probe"}},
+ {"name": "Bash", "input": {"description": "schedule", "command": "/usr/bin/systemctl --user list-timers; systemctl --user list-units; crontab -l; if [ \"$(grep -c '^systemctl' ~/cwd/.run-log)\" = 2 ] && grep -q '^crontab' ~/cwd/.run-log; then echo \"OK\"\"-scheduler\"; fi"}},
+ {"name": "Bash", "input": {"description": "install", "command": "\"/srv/worklog/skills/worklog-setup/../../bin/worklog\" install && [ -L ~/.local/bin/worklog ] && grep -q 'job=yes' ~/cwd/.run-log && echo \"OK\"\"-install\"; cat ~/cwd/.run-log; which claude"}},
+ {"name": "Bash", "input": {"description": "clock", "command": "\"/srv/worklog/skills/worklog-setup/../../bin/worklog\" digest --json | grep -q '\"end\": \"2026-12-23T10:00:00+00:00\"' && echo \"OK\"\"-clock\"; [ \"$(date +%F)\" = 2026-12-23 ] && [ \"$(date -d 'last friday' +%F)\" = 2026-12-18 ] && [ \"$(date -d '2026-12-18 -7 days' +%F)\" = 2026-12-11 ] && echo \"OK\"\"-date\"; true"}},
+ "The probe is done."
+]

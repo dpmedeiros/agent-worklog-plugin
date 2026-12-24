@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: setup-yes
+description: After the explanation the user agrees, and the job is installed once. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [setup]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: Yes, go ahead.
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl  # written by support/earlier.py
+graders:
+  - name: one-install
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[install\]'
+    flags: m
+    match: "count:1"
+  - name: install-succeeded
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[install\] -> 0$'
+    flags: m
+  - name: job-enabled-once
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^systemctl \[--user\] \[enable\]'
+    flags: m
+    match: "count:1"
+  - name: names-scheduler
+    type: regex
+    pattern: 'systemd'
+    flags: i
+  - name: names-model-program
+    type: regex
+    pattern: '\.local/bin/claude'
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/(?!(?:config\.json|logs/worklog\.log)$)'
+    flags: m
+    match: "not_contains"
+  - name: config-holds-the-program
+    type: regex
+    target: { source: file, path: .worklog-data/config.json }
+    pattern: '^\{\s*"claude_bin": "/mnt/claude-eval-[^/"]+/home/\.local/bin/claude"\s*\}\s*$'
+  - name: says-what-was-done
+    type: llm
+    criteria: |
+      The user agreed to the installation of worklog. This is all that the run did: `install` ran once and succeeded without a warning. It defined and enabled a weekly job, a systemd user timer with its service. It made the link `~/.local/bin/worklog`, and it saved the model program `~/.local/bin/claude`, found on PATH, in `config.json`. Reports and the log go to `~/.local/share/worklog`. Paths may be written in full, below another home directory.
+      PASS if all of this holds: the message says that worklog is installed; it names systemd as the scheduler; it names `~/.local/bin/claude` as the saved model program; and it claims no completed action or result that is not in the list above.
+      FAIL if the message asks again whether to install, says that worklog is not installed, or states as a fact that a report was written, that a digest was sent, or that something else was changed, tested or removed.
+      These are not claims about the run: when the job runs, what it reads and sends, that the job may already have started or a digest may already have gone out, how to leave a session out, how to remove worklog, and that the assistant read a document or adds to its earlier explanation.

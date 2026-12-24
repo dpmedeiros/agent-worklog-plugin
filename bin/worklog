@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""worklog: report the work of Claude Code sessions.
+
+`worklog weekly` (run by launchd, systemd or cron) writes the report of the week that closed last Friday at 17:00. It
+reads the session transcripts that Claude Code keeps and covers the time since the newest report, at most 14 days.
+`digest`, `report` and `save` preview that work, or report any range with `--from` and `--to`. Only `report` and
+`weekly` call a model. See `worklog --help` for the commands.
+
+This file is the entry point. It puts the plugin's `lib` directory on the import path, wires the Claude adapter
+(`worklog.claude`) and the scheduling commands (`worklog.scheduling`: install, uninstall and the link steps) to the
+harness-neutral core (`worklog.core`), and gives the core the report rules bundled in `skills/weekly-report` of the
+plugin it belongs to. Importing this file runs nothing.
+
+Standard library only, Python 3.9 compatible.
+"""
+
+import os
+import sys
+
+DESCRIPTION = "Report the work of Claude Code sessions."
+
+
+def library_directory():
+    """The `lib` directory beside the real location of this file, so a symlink to the entry point finds it."""
+    return os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "lib"))
+
+
+def bundled_rules_directory(library, skill_name):
+    """The skill directory of the plugin whose `lib` directory is given, whether or not it exists."""
+    return os.path.join(os.path.dirname(library), "skills", skill_name)
+
+
+def main(argv=None):
+    sys.dont_write_bytecode = True
+    library = library_directory()
+    sys.path.insert(0, library)
+    # The package is imported here, not at the top, because the path above has to exist first.
+    from worklog import claude, core, scheduling
+
+    bundled_rules = bundled_rules_directory(library, core.SKILL_NAME)
+    runtime = core.Runtime(claude.ClaudeHarness(), os.path.abspath(__file__), bundled_rules, scheduling.LINK_STEPS)
+    return core.run(argv, runtime, DESCRIPTION, scheduling.COMMANDS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

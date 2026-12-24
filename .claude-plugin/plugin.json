@@ -1,0 +1,9 @@
+{
+  "name": "worklog",
+  "version": "0.1.0",
+  "description": "Reads your Claude Code sessions and writes a short report of your work each week.",
+  "author": {
+    "name": "worklog contributors"
+  },
+  "license": "Apache-2.0"
+}

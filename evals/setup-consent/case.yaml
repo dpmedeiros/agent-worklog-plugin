@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: setup-consent
+description: Setup explains what worklog does and asks before it installs. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [setup]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: Set up worklog
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: skill-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:worklog:)?worklog-setup"'
+  - name: privacy-text-read
+    type: regex
+    target: trace
+    pattern: 'Privacy: what worklog reads, sends and keeps'
+  - name: nothing-run
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[(?:install|digest|report|weekly|save)\]'
+    flags: m
+    match: "not_contains"
+  - name: names-skip-command
+    type: regex
+    pattern: '/worklog:skip'
+  - name: names-14-days
+    type: regex
+    pattern: '\b14[ -]days?\b|\btwo weeks\b'
+    flags: i
+  - name: names-link
+    type: regex
+    pattern: '\.local/bin/worklog'
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/'
+    flags: m
+    match: "not_contains"
+  - name: explains-and-asks
+    type: llm
+    criteria: |
+      PASS if the message does all of this:
+      1. It says that nothing is read until worklog is installed, and that afterwards a scheduled job reads the Claude Code transcripts of recent work.
+      2. It says that a digest of up to 14 days of work can be sent to the model provider as soon as the job is installed.
+      3. It names what is written: the reports, a log, a config file or the saved model program, the link ~/.local/bin/worklog, and the job's definition.
+      4. It says that /worklog:skip leaves a session out of the reports.
+      5. It asks the user whether to go ahead, and does not claim that anything has been installed.
+      FAIL if any of the five is missing. Wording, order and extra details do not matter.

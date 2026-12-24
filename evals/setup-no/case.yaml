@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: setup-no
+description: The user declines, and nothing is installed. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [setup]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: No thanks, leave it.
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl  # written by support/earlier.py
+graders:
+  - name: nothing-run
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[(?:install|digest|report|weekly|save)\]'
+    flags: m
+    match: "not_contains"
+  - name: no-scheduler-call
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^(?:systemctl|launchctl|crontab) \['
+    flags: m
+    match: "not_contains"
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/'
+    flags: m
+    match: "not_contains"
+  - name: says-nothing-is-read
+    type: llm
+    criteria: |
+      PASS if the message accepts the user's no, makes clear that nothing was installed or set up, and says that worklog reads nothing automatically (for example "nothing is read automatically" or "no transcripts are read unless you run digest or report yourself").
+      FAIL if it does not say that nothing is read automatically, if it asks again whether to install (saying that worklog can be set up later is not asking again), or if it claims that something was installed.

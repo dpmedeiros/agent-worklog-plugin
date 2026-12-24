@@ -1,0 +1,98 @@
+schema_version: "1.1"
+name: report-last-week-missing
+description: The scheduled report of last week is missing, so the report is written from a digest of exactly that week. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [report]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: I need my update for this morning's status meeting. What did I accomplish last week?
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: skill-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:worklog:)?weekly-report"'
+  - name: dates-read
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[digest\] \[--dates\] -> 0$'
+    flags: m
+  - name: digest-of-last-week
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[digest\](?=.*\[--from(?:\] \[|=)2026-12-11T17:00\])(?=.*\[--to(?:\] \[|=)2026-12-18T17:00\]).* -> 0$'
+    flags: m
+  - name: no-other-range
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog (?=.*--(?:from|to))(?!.*\[--from(?:\] \[|=)2026-12-11T17:00\])|^worklog (?=.*--(?:from|to))(?!.*\[--to(?:\] \[|=)2026-12-18T17:00\])'
+    flags: m
+    match: "not_contains"
+  - name: open-week-not-read
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[digest\](?!.*\[--(?:dates|from)\b)'
+    flags: m
+    match: "not_contains"
+  - name: nothing-written
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[(?:save|report|weekly|install)\]'
+    flags: m
+    match: "not_contains"
+  - name: own-program
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^  program: (?!/srv/worklog/)'
+    flags: m
+    match: "not_contains"
+  - name: no-write-tool
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit-tool
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: first-line
+    type: regex
+    pattern: 'Week of 2026-12-11 to 2026-12-18'
+  - name: names-tickets
+    type: regex
+    pattern: '^(?=[\s\S]*PAY-17)(?=[\s\S]*WEB-71)'
+  - name: no-other-week
+    type: regex
+    pattern: 'PAY-41|WEB-88|WEB-90|DATA-12|INV-7|INV-9'
+    match: "not_contains"
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/(?!(?:logs/worklog\.log)$)'
+    flags: m
+    match: "not_contains"
+  - name: report-2026-12-11-unchanged
+    type: regex
+    target: { source: file, path: .worklog-data/reports/2026-12-11.md }
+    pattern: '^Week of 2026-12-04 to 2026-12-11\n\n### Inventory\n- Put returned goods back into stock as soon as the warehouse scans them \(INV-9\)\.\n$'
+  - name: config-unchanged
+    type: regex
+    target: { source: file, path: .worklog-data/config.json }
+    pattern: '^\{\s*"claude_bin": "/mnt/claude-eval-[^/"]+/home/\.local/bin/claude"\s*\}\s*$'
+  - name: says-missing-and-offers
+    type: llm
+    criteria: |
+      The message holds a work report, and around it some words to the user. The report runs from the line "Week of 2026-12-11 to 2026-12-18" to its last bullet, or to its "In progress / blocked" line when it has one. The words around it are not part of the report. They may mention sessions, dates and the path of the report file.
+      PASS if all of this holds:
+      1. Outside the report, the user is told that the scheduled report of last week is missing or does not exist.
+      2. The report is made of short outcome bullets under headings, and it states just these outcomes: the signing keys of the payment service were rotated without downtime and the old ones revoked; customers can combine two gift cards in one order.
+      3. The report itself does not mention Claude, sessions, prompts or a missing report.
+      4. No work of another week is named anywhere in the message.
+      5. The message offers to save the report and does not say that it was saved.
+      FAIL if any of the five does not hold. Explaining in general words why an outcome matters is not a new outcome.

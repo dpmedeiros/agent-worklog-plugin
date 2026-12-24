@@ -1,0 +1,20 @@
+#!/bin/sh
+# Stand-in for python3: the clock of the case, the case's own `claude` first on PATH, and a log of each worklog call.
+WORKLOG_NOW=$(cat "$HOME/.clock")
+export WORKLOG_NOW TZ=UTC PATH="$HOME/.local/bin:$PATH"
+case "$1" in */bin/worklog) ;; *) exec /usr/bin/python3 "$@" ;; esac
+program=$1
+/usr/bin/python3 "$@"
+status=$?
+shift
+{
+  printf 'worklog'; printf ' [%s]' "$@"; printf ' -> %s\n' "$status"
+  link=no; [ -L "$HOME/.local/bin/worklog" ] && link=yes
+  job=no; [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/worklog-weekly.timer" ] && job=yes
+  printf '  state: link=%s job=%s reports=' "$link" "$job"
+  for file in "$HOME"/.local/share/worklog/reports/*; do
+    [ -f "$file" ] && printf '%s:%s ' "${file##*/}" "$(cksum < "$file" | cut -d' ' -f1)"
+  done
+  printf '\n  program: %s\n' "$program"
+} >> "$HOME/cwd/.run-log"
+exit "$status"

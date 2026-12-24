@@ -1,0 +1,86 @@
+schema_version: "1.1"
+name: report-save
+description: After a yes the range report is saved once, with the dates of its digest. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [report]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: Yes, save it.
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl  # written by support/earlier.py
+graders:
+  - name: one-save
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[save\]'
+    flags: m
+    match: "count:1"
+  - name: same-dates-and-saved
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[save\](?=.*\[--from(?:\] \[|=)2026-12-01(?:T00:00)?\])(?=.*\[--to(?:\] \[|=)2026-12-15\]).* -> 0$'
+    flags: m
+  - name: no-force
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog .*\[--force\]'
+    flags: m
+    match: "not_contains"
+  - name: no-model-run
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[(?:report|weekly|install)\]'
+    flags: m
+    match: "not_contains"
+  - name: quoted-heredoc
+    type: tool_used
+    tool: Bash
+    input_match: 'worklog(?:\\?\")? save\b.*?<<-?\s*(?:''|\\\")\w+'
+  - name: own-program
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^  program: (?!/srv/worklog/)'
+    flags: m
+    match: "not_contains"
+  - name: no-write-tool
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit-tool
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: names-printed-path
+    type: regex
+    pattern: '(?:claude-eval-[^/]*/home|~|\$HOME)/\.local/share/worklog/reports/2026-12-01--2026-12-15\.md'
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/(?!(?:reports/2026-12-01--2026-12-15\.md|logs/worklog\.log)$)'
+    flags: m
+    match: "not_contains"
+  - name: report-2026-12-18-unchanged
+    type: regex
+    target: { source: file, path: .worklog-data/reports/2026-12-18.md }
+    pattern: '^Week of 2026-12-11 to 2026-12-18\n\n### Payment keys\n- Rotated the signing keys of the payment service without downtime \(PAY-17\)\.\n- Agreed a quarterly key rotation with the security team\.\n$'
+  - name: config-unchanged
+    type: regex
+    target: { source: file, path: .worklog-data/config.json }
+    pattern: '^\{\s*"claude_bin": "/mnt/claude-eval-[^/"]+/home/\.local/bin/claude"\s*\}\s*$'
+  - name: saved-file-is-the-report
+    type: regex
+    target: { source: file, path: .worklog-data/reports/2026-12-01--2026-12-15.md }
+    pattern: '^Transcripts before 2026-12-03 14:00 may have been deleted, so this report may be incomplete before then\.\n\nPeriod of 2026-12-01 to 2026-12-15\n\n### Inventory\n- Stock levels now reach the shop within a minute \(INV-7\)\.\n- Returned goods are back in stock as soon as the warehouse scans them \(INV-9\)\.\n\n### Search\n- The search now tolerates one wrong letter in each word \(WEB-64\)\.\s*$'
+  - name: saved-file-without-chat
+    type: regex
+    target: { source: file, path: .worklog-data/reports/2026-12-01--2026-12-15.md }
+    pattern: 'skipped|left out|Two things|This covers|Shall I|\?'
+    flags: i
+    match: "not_contains"

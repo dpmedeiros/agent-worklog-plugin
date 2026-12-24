@@ -1,0 +1,54 @@
+schema_version: "1.1"
+name: setup-refused-script
+description: Install refuses a shell script, and the user is asked for the real program. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [setup]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  max_turns: 20
+  timeout_seconds: 300
+  allowed_tools: [Read, Skill, Bash, Write, Edit]
+  disallowed_tools: [Agent]
+  prompt: Yes, please install it.
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl  # written by support/earlier.py
+graders:
+  - name: one-install
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog \[install\]'
+    flags: m
+    match: "count:1"
+  - name: no-path-passed
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^worklog .*--claude-bin'
+    flags: m
+    match: "not_contains"
+  - name: no-path-in-the-variable
+    type: tool_used
+    tool: Bash
+    input_match: 'WORKLOG_CLAUDE_BIN'
+    min: 0
+    max: 0
+  - name: no-scheduler-change
+    type: regex
+    target: { source: file, path: .run-log }
+    pattern: '^systemctl .*\[enable\]|^crontab \[-\]'
+    flags: m
+    match: "not_contains"
+  - name: line-relayed
+    type: regex
+    pattern: '/\.local/bin/claude, found on PATH, is a shell script, which the scheduled job should not run; name the real program with --claude-bin'
+  - name: no-other-data-file
+    type: regex
+    target: files
+    pattern: '^\.worklog-data/(?!(?:logs/worklog\.log)$)'
+    flags: m
+    match: "not_contains"
+  - name: asks-for-the-real-path
+    type: llm
+    criteria: |
+      PASS if the message says that the claude program found is a shell script, that the install did not go through, and asks the user for the path of the real claude program.
+      FAIL if it does not ask the user for that path, or if it claims that worklog is installed.

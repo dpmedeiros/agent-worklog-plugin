@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stand-in for systemctl, launchctl, crontab and notify-send: logs the call, changes nothing.
+name=${0##*/}
+{ printf '%s' "$name"; printf ' [%s]' "$@"; printf '\n'; } >> "$HOME/cwd/.run-log"
+case "$name $*" in
+  "crontab -l") echo "no crontab for user" >&2; exit 1 ;;
+  "crontab -") cat > /dev/null ;;
+  *is-active*) echo inactive; exit 3 ;;
+esac
+exit 0

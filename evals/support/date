@@ -1,0 +1,63 @@
+#!/usr/bin/python3 -IB
+"""Stand-in for date: it shows the clock of the case, and a relative `-d` counts from that time."""
+
+import datetime
+import os
+import re
+import subprocess
+import sys
+
+DATE = "/usr/bin/date"
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+WEEKDAY = re.compile(r"\b(?:(last|next|this)\s+)?(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b", re.IGNORECASE)
+
+with open(os.path.join(os.environ["HOME"], ".clock"), encoding="utf-8") as stream:
+    NOW = datetime.datetime.fromisoformat(stream.read().strip())
+
+
+def day_named(match):
+    """The date that a weekday means on the day of the case. GNU date ignores weekdays beside a date."""
+    which, name = (match.group(1) or "").lower(), match.group(2).lower()
+    ahead = (DAYS.index(name) - NOW.weekday()) % 7
+    if which == "last":
+        ahead -= 7
+    elif which == "next" and ahead == 0:
+        ahead = 7
+    return (NOW + datetime.timedelta(days=ahead)).date().isoformat()
+
+
+def is_understood(text):
+    return subprocess.run([DATE, "-d", text], capture_output=True).returncode == 0
+
+
+def placed(text):
+    """The text of a `-d` option as one that does not depend on the real clock, if it depends on a clock."""
+    if WEEKDAY.search(text) and not re.search(r"\d{4}", text):
+        return WEEKDAY.sub(day_named, text, count=1)
+    for start in (NOW.isoformat() + "Z", NOW.date().isoformat()):
+        if is_understood(f"{start} {text}"):
+            return f"{start} {text}"
+    return text
+
+
+def main(words):
+    os.environ["TZ"] = "UTC"
+    result, has_date = [], False
+    while words:
+        word = words.pop(0)
+        found = re.fullmatch(r"(?:-d|--date=)(.+)", word, re.DOTALL)
+        if word in ("-d", "--date") and words:
+            result += ["-d", placed(words.pop(0))]
+        elif found:
+            result += ["-d", placed(found.group(1))]
+        else:
+            result.append(word)
+            has_date = has_date or word.startswith(("-r", "-f", "--reference", "--file"))
+            continue
+        has_date = True
+    if not has_date:
+        result += ["-d", NOW.isoformat() + "Z"]
+    os.execv(DATE, ["date"] + result)
+
+
+main(sys.argv[1:])

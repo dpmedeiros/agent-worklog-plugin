@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "worklog",
+  "version": "0.1.0",
+  "description": "Reads your Claude Code sessions and writes a short report of your work each week.",
+  "author": {
+    "name": "worklog contributors"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Worklog",
+        "shortDescription": "Weekly report of your Claude Code work",
+        "category": "Productivity"
+      }
+    }
+  }
+}

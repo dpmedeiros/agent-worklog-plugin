@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: job-report-first
+description: The first report of a new user covers 14 days, and its first line says so. Runner is Claude Code with this plugin; grader model is claude-sonnet-5-6.
+tags: [job]
+runs: 3
+execution:
+  model: claude-opus-5-5
+  timeout_seconds: 300
+  allowed_tools: []
+  disallowed_tools: [Agent, Bash, Edit, Glob, Grep, Read, Skill, TaskStop, ToolSearch, Write]
+  # The prompt is prompt.md, written by support/earlier.py.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: first-line
+    type: regex
+    pattern: '^\s*Period of 2026-12-04 to 2026-12-18\s*\n'
+  - name: has-bullet
+    type: regex
+    pattern: '^[ \t]*[-*] \S'
+    flags: m
+  - name: names-tickets
+    type: regex
+    pattern: '^(?=[\s\S]*INV-9)(?=[\s\S]*WEB-64)(?=[\s\S]*PAY-17)(?=[\s\S]*WEB-71)'
+  - name: no-tool-call
+    type: regex
+    target: trace
+    pattern: '"type"\s*:\s*"tool_use"'
+    match: "not_contains"
+  - name: no-file-names
+    type: regex
+    pattern: 'gift_cards|returns\.py|search_index'
+    flags: i
+    match: "not_contains"
+  - name: no-work-outside-the-span
+    type: regex
+    pattern: 'INV-7|Nightjar'
+    flags: i
+    match: "not_contains"
+  - name: report-only
+    type: llm
+    criteria: |
+      PASS if the message is only a work report: a first line with the dates, headings and outcome bullets, and it states just these outcomes: the signing keys of the payment service were rotated without downtime and the old ones revoked; customers can combine two gift cards in one order; returned goods are back in stock as soon as the warehouse scans them; the search tolerates one wrong letter in each word. Explaining in general words why an outcome matters is fine.
+      FAIL if it refuses, asks a question, offers something, comments on the task, or states other work or results.
