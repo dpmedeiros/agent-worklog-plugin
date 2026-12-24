@@ -76,7 +76,9 @@ class Slot(NamedTuple):
     minute: int
 
 
-SLOTS = (Slot(5, 17, 5), Slot(6, 10, 0), Slot(1, 9, 0), Slot(2, 9, 0))
+SLOTS = (Slot(5, 17, 5), Slot(1, 9, 0), Slot(2, 9, 0))
+SCHEDULE_LINE = ("schedule: Friday 17:05, Monday 09:00 and Tuesday 09:00, local time; "
+                 "Monday and Tuesday report only if Friday's report is missing")
 
 
 class SchedulingError(Exception):
@@ -986,7 +988,8 @@ def carry_out(plan):
 def print_summary(plan):
     lines = [f"scheduler: {plan.scheduler.name}, definition: {plan.scheduler.definition_text()}",
              f"link: {plan.link} -> {plan.entry}", f"data directory: {plan.job.data}",
-             f"model binary: {plan.model.path} (from {plan.model.source})"]
+             f"config: {core.config_path()}",
+             f"model binary: {plan.model.path} (from {plan.model.source})", SCHEDULE_LINE]
     for line in lines:
         print(printable(line))
 

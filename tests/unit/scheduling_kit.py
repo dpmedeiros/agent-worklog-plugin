@@ -332,16 +332,16 @@ def cron_words(command):
 
 
 def cron_commands(world):
-    """The words of the five commands of the block."""
+    """The words of the four commands of the block."""
     lines = cron_block(read_bytes(world.table)).decode("utf-8").split("\n")[:-1]
     return [cron_words(re.match(r"(?:@reboot|(?:\S+[ \t]+){4}\S+)[ \t]+(.*)$", line).group(1)) for line in lines]
 
 
 def cron_job(world):
-    """The one job all five lines run; the redirection must name the cron log."""
+    """The one job all four lines run; the redirection must name the cron log."""
     jobs = cron_commands(world)
-    if len(jobs) != 5 or any(job != jobs[0] for job in jobs):
-        raise AssertionError("expected five lines with one command, found %r" % jobs)
+    if len(jobs) != 4 or any(job != jobs[0] for job in jobs):
+        raise AssertionError("expected four lines with one command, found %r" % jobs)
     words = jobs[0]
     tail = [">>", os.path.join(world.data, "logs", "cron.log"), "2>&1"]
     if os.path.basename(words[0]) != "env" or words[-3:] != tail:

@@ -74,7 +74,7 @@ class Previews(RequestCase):
         self.assertTrue(shown.stdout.startswith("Work digest for 2026-12-11 17:00 to 2026-12-21 09:00"), shown.stdout)
 
         preview = d.run("report", now=MONDAY)
-        self.assertEqual((preview.status, preview.stdout, preview.written()), (0, "", [DRAFT]))
+        self.assertEqual((preview.status, preview.stdout, preview.written()), (0, d.printed_path(DRAFT), [DRAFT]))
         self.assertEqual(preview.digest, shown.stdout, "the model gets the digest that the command prints")
 
         self.assertEqual(d.run("weekly", now=MONDAY).tokens, once(tokens[1:2]), "it ends at the close")
@@ -110,7 +110,8 @@ class Previews(RequestCase):
             with self.subTest(args=args):
                 d.add_report(DRAFT, EDITED)
                 run = d.run(*args, stdin=stdin, now=MONDAY)
-                self.assertEqual((run.status, run.stderr, run.written()), (0, "", [DRAFT]))
+                self.assertEqual((run.status, run.stdout, run.stderr, run.written()),
+                                 (0, d.printed_path(DRAFT), "", [DRAFT]))
                 self.assertEqual(d.report(DRAFT), expected)
 
     def test_a_failed_preview_keeps_its_digest_beside_the_draft(self):
@@ -122,7 +123,8 @@ class Previews(RequestCase):
         self.assertEqual((run.status, run.stdout, run.written()), (1, "", ["2026-12-25.draft.digest.md"]))
         self.assertEqual(tokens_in(d.report("2026-12-25.draft.digest.md")), once(tokens))
         self.assertEqual(d.report(DRAFT), EDITED)
-        self.assertIn("model is down", run.log)
+        self.assertIn("report for 2026-12-25.draft failed: model exited with status 1: model is down; the digest is "
+                      f"saved at {os.path.join(d.reports, '2026-12-25.draft.digest.md')}\n", run.log)
 
     def test_a_report_on_request_says_how_it_ended(self):
         """A notification either way, naming the draft's Friday or the range; a failure also on stderr."""
@@ -140,7 +142,8 @@ class Previews(RequestCase):
                     run = d.run(*args, now=MONDAY, env=d.w.notify_env())
                     self.assertEqual(run.status, 0 if works else 1, run.stderr)
                     if works:
-                        self.assertEqual((run.stderr, run.written()), ("", [name + ".md"]))
+                        self.assertEqual((run.stdout, run.stderr, run.written()),
+                                         (d.printed_path(name + ".md"), "", [name + ".md"]))
                     else:
                         self.assertEqual((run.stdout, run.written()), ("", [name + ".digest.md"]))
                         self.assertRegex(run.stderr, ONE_LINE)
@@ -161,7 +164,7 @@ class Previews(RequestCase):
         d = self.diary("2026-12-18.md", world=self.world(skill=False))
         self.assertIn("No work sessions were recorded in this window.", d.run("digest", now=MONDAY).stdout)
         run = d.run("report", now=MONDAY)
-        self.assertEqual((run.status, run.prompts, run.written()), (0, [], [DRAFT]))
+        self.assertEqual((run.status, run.stdout, run.prompts, run.written()), (0, d.printed_path(DRAFT), [], [DRAFT]))
         self.assertIn("No work sessions", d.report(DRAFT))
 
     def test_text_that_is_no_report_is_not_saved(self):
@@ -207,7 +210,7 @@ class Ranges(RequestCase):
                 self.assertEqual(shown.stdout.splitlines()[0][:52], f"Work digest for {start[:10]} {start[11:16]} to "
                                                                     f"{end[:10]} {end[11:16]}")
                 run = d.run("report", *args, "--force", now=MONDAY)
-                self.assertEqual((run.status, run.stdout, run.stderr), (0, "", ""))
+                self.assertEqual((run.status, run.stdout, run.stderr), (0, payload["report_path"] + "\n", ""))
                 self.assertEqual(run.digest, shown.stdout)
 
     def test_a_range_file_is_named_as_the_range_was_given(self):
@@ -229,7 +232,7 @@ class Ranges(RequestCase):
                 span, payload = self.span(d, *args)
                 self.assertEqual((payload["report_path"], payload["report_exists"]), (path, False))
                 run = d.run("report", *args, now=MONDAY)
-                self.assertEqual((run.status, run.stdout, run.written()), (0, "", [name]))
+                self.assertEqual((run.status, run.stdout, run.written()), (0, path + "\n", [name]))
                 self.assertEqual(d.report(name), MODEL_REPORT)
                 if name.endswith("2026-12-21.md"):
                     self.assertEqual(span[1], MONDAY + "-06:00")
@@ -273,7 +276,8 @@ class Ranges(RequestCase):
         self.assertEqual(d.report(name), EDITED, "a failed run replaces nothing")
 
         d.model(works=True)
-        self.assertEqual(d.run("report", *args, "--force", now=MONDAY).written(), [name])
+        replaced = d.run("report", *args, "--force", now=MONDAY)
+        self.assertEqual((replaced.stdout, replaced.written()), (d.printed_path(name), [name]))
         self.assertEqual(d.report(name), MODEL_REPORT)
         forced = d.run("save", *args, "--force", stdin="- Mine\n", now=MONDAY)
         self.assertEqual((forced.status, d.report(name)), (0, "- Mine\n"))
@@ -339,7 +343,7 @@ class Reach(RequestCase):
         self.assert_warned("\n".join(heading[1:]), "2026-12-10")
 
         run = d.run("report", *self.ARGS, now=MONDAY)
-        self.assertEqual((run.status, run.stdout), (0, ""))
+        self.assertEqual((run.status, run.stdout), (0, d.printed_path(self.NAME)))
         self.assertRegex(run.stderr, ONE_LINE)
         lines = d.report(self.NAME).splitlines()
         self.assert_warned(lines[0], "2026-12-10")

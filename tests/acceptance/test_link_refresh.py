@@ -68,7 +68,8 @@ class LinkStep(LinkCase):
         m = self.machine("0.8.0", "0.10.0", "0.9.5")
         self.damage_newer_versions(m)
         run, log = self.run_and_log(m, "weekly", entry=m.link)
-        self.assertEqual((run.status, run.stdout, run.stderr), (0, "", ""))
+        self.assertEqual((run.status, run.stdout, run.stderr),
+                         (0, os.path.join(m.w.worklog, "reports", WEEK) + "\n", ""))
         self.assert_link(m, self.trees["0.10.0"])
         self.assertEqual(len(log), 1, log)
         self.assertIn("0.10.0", log[0])

@@ -121,7 +121,7 @@ class Uninstall(AcceptanceCase):
             run = m.run(*step)
             self.assertEqual((run.status, run.stderr), (0, ""), step)
         self.assertEqual([path for path in (m.plist, *m.units) if os.path.lexists(path)], [])
-        self.assertEqual(len(m.cron_block()[1]), 5)
+        self.assertEqual(len(m.cron_block()[1]), 4)
 
 
 if __name__ == "__main__":

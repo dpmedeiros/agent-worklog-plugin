@@ -14,10 +14,10 @@ from wl_acc_diary import DiaryCase, day_after, once, tokens_in
 
 FIRST_FRIDAY = "2026-10-30"  # the clocks go back two days later
 WEEKS = 8
-SLOTS = ((0, "17:05:00"), (1, "10:00:00"), (3, "09:00:00"), (4, "09:00:00"))  # days after the Friday, time
+SLOTS = ((0, "17:05:00"), (3, "09:00:00"), (4, "09:00:00"))  # days after the Friday, time
 PLANS = {  # what the model or the computer does at each slot
-    "on time": "ok ok ok ok", "one failure": "fail ok ok ok", "off until Monday": "off off ok ok",
-    "three failures": "fail fail fail ok", "every slot fails": "fail fail fail fail", "off all week": "off off off off",
+    "on time": "ok ok ok", "one failure": "fail ok ok", "off until Monday": "off ok ok",
+    "two failures": "fail fail ok", "every slot fails": "fail fail fail", "off all week": "off off off",
 }
 LOST = ("every slot fails", "off all week")
 

@@ -56,7 +56,7 @@ class DecoderTest(sched.SchedulingCase):
 
         command = " env 'PATH=/a b' 'WORKLOG_HOME=/d'\\%%'h' /h/worklog weekly >> %s 2>&1\n" % (
             os.path.join(world.data, "logs", "cron.log").replace("%", "\\%"))
-        lines = [schedule + command for schedule in ("5 17 * * 5", "0 10 * * 6", "0 9 * * 1", "0 9 * * 2", "@reboot")]
+        lines = [schedule + command for schedule in ("5 17 * * 5", "0 9 * * 1", "0 9 * * 2", "@reboot")]
         sched.write_bytes(world.table, sched.BEGIN + b"\n" + "".join(lines).encode() + sched.END + b"\n")
         self.assertEqual(world.job("cron"), (["/h/worklog", "weekly"], {"PATH": "/a b", "WORKLOG_HOME": "/d%h"}))
 

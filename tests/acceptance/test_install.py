@@ -41,6 +41,8 @@ class Definitions(InstallCase):
         self.assertEqual(set(run.changing()[0].sees), expected, "everything is written before the first changing call")
         for text in (scheduler, definition, m.link, w.worklog, w.model_bin, "WORKLOG_CLAUDE_BIN"):
             self.assertIn(text, run.stdout)
+        self.assertEqual([line for line in run.stdout.splitlines() if line.startswith("config: ")],
+                         ["config: " + m.config_json])
 
     def test_launchd_gets_a_plist_with_the_job_and_loads_it(self):
         m = Machine(self.world())
@@ -88,6 +90,18 @@ class Definitions(InstallCase):
             self.assertEqual(line.environment, m.job_environment())
             self.assertEqual(line.redirect, ">>" + os.path.join(m.logs, "cron.log") + "2>&1")
         self.assertEqual({call.lc_all for call in run.calls if call.argv == ["crontab", "-l"]}, {"C"})
+
+    def test_the_summary_names_the_times_and_says_that_monday_and_tuesday_only_catch_up(self):
+        for scheduler in SCHEDULERS:
+            with self.subTest(scheduler=scheduler):
+                run = Machine(self.world()).install(scheduler)
+                self.assert_installed(run)
+                lines = [line for line in run.stdout.splitlines() if line.startswith("schedule: ")]
+                self.assertEqual(len(lines), 1, run.stdout)
+                for time in ("Friday 17:05", "Monday 09:00", "Tuesday 09:00"):
+                    self.assertIn(time, lines[0])
+                self.assertRegex(lines[0], r"(?i)\bonly (if|when)\b.*\b(missing|not exist|no report)\b")
+                self.assertNotRegex(run.stdout, r"\bSat(urday)?\b")
 
     def test_awkward_paths_reach_the_systemd_job_unchanged_from_the_default_unit_directory(self):
         for name, xdg_config_home in (("unset", None), ("relative", "relative")):

@@ -66,7 +66,7 @@ class ForeignLinesTest(CrontabCase):
             with self.subTest(name):
                 for step in done:
                     self.assert_ok(step)
-                self.assertEqual(len(sched.cron_block(world.installed_table).splitlines()), 5)
+                self.assertEqual(len(sched.cron_block(world.installed_table).splitlines()), 4)
                 self.assert_foreign_lines(without_block(world.installed_table), table)
                 self.assert_foreign_lines(sched.read_bytes(world.table), table)
 
@@ -80,7 +80,7 @@ class ForeignLinesTest(CrontabCase):
 
                 table = sched.read_bytes(world.table)
                 self.assertNotIn(b"old job", table)
-                self.assertEqual(len(sched.cron_block(table).splitlines()), 5)
+                self.assertEqual(len(sched.cron_block(table).splitlines()), 4)
                 self.assert_foreign_lines(without_block(table), before + tail)
 
     def test_a_block_with_no_newline_after_its_end_is_still_a_block(self):
@@ -126,7 +126,7 @@ class SecondReadTest(CrontabCase):
                 self.assert_ok(world.run("install", "--scheduler", "cron"))
 
                 table = sched.read_bytes(world.table)
-                self.assertEqual(len(sched.cron_block(table).splitlines()), 5)
+                self.assertEqual(len(sched.cron_block(table).splitlines()), 4)
                 self.assertEqual(without_block(table), edited.replace(OLD_BLOCK, b""))
                 self.assertEqual(world.calls("cron")[-2:], [["-l"], ["-"]])
 
@@ -194,7 +194,7 @@ class ReadingTest(CrontabCase):
             with self.subTest(name):
                 self.assert_ok(done)
                 table = sched.read_bytes(world.table)
-                self.assertEqual(len(sched.cron_block(table).splitlines()), 5)
+                self.assertEqual(len(sched.cron_block(table).splitlines()), 4)
                 self.assertEqual(without_block(table), b"")
                 reads = [call for call in world.calls("cron", with_locale=True) if call[1:] == ["-l"]]
                 self.assertTrue(reads)

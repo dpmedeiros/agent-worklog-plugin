@@ -137,14 +137,15 @@ class FailuresAndAbsences(DiaryCase):
         week = s.work("2026-12-14T10:00:00", "2026-12-18T17:00:00")
         later = s.work("2026-12-18T17:02:00", "2026-12-21T08:00:00", "2026-12-24T10:00:00")
         d.model(works=False)
-        for now in ("2026-12-18T17:05:00", "2026-12-19T10:00:00", "2026-12-21T09:00:00", "2026-12-22T09:00:00"):
+        for now in ("2026-12-18T17:05:00", "2026-12-21T09:00:00", "2026-12-22T09:00:00"):
             with self.subTest(slot=now):
                 run = d.run("weekly", now=now)
                 self.assertEqual((run.status, run.stdout, run.stderr), (1, "", ""), "the job is silent")
                 self.assertEqual(run.tokens, once(week), "the same span at every retry")
                 self.assertEqual(run.after.keys(), {"2026-12-11.md", "2026-12-18.digest.md"})
                 self.assertEqual(run.after["2026-12-18.digest.md"], run.digest)
-                self.assertIn("report for 2026-12-18 failed: model exited with status 1: model is down", run.log)
+                self.assertIn("report for 2026-12-18 failed: model exited with status 1: model is down; the digest is "
+                              f"saved at {os.path.join(d.reports, '2026-12-18.digest.md')}\n", run.log)
 
         d.model(works=True)
         run = d.run("weekly", now="2026-12-25T17:05:00")
@@ -219,7 +220,8 @@ class FailuresAndAbsences(DiaryCase):
                 d = self.diary(mark, world=self.world(skill=False))
                 d.session("s").prompt("/weekly-report last", "2026-12-15T10:00:00")
                 run = d.run("weekly", now="2026-12-18T17:05:00")
-                self.assertEqual((run.status, run.prompts, run.written()), (0, [], ["2026-12-18.md"]))
+                self.assertEqual((run.status, run.stdout, run.prompts, run.written()),
+                                 (0, d.printed_path("2026-12-18.md"), [], ["2026-12-18.md"]))
                 self.assertIn("No work sessions", d.report("2026-12-18.md"))
                 if name == "one week":
                     self.assertEqual(d.report("2026-12-18.md"), "Week of 2026-12-11 to 2026-12-18\n\n"
@@ -232,7 +234,9 @@ class FailuresAndAbsences(DiaryCase):
         d.write_transcripts("2026-12-21T09:00:00")
         step = Step("weekly", now="2026-12-21T09:00:00")
         both = d.w.run_step(plugin_launch(), Step(parallel=[step, step], name="two runs"))
-        self.assertEqual((both.status, both.stdout), (0, ""), both.stderr)
+        self.assertEqual(both.status, 0, both.stderr)
+        path = d.printed_path("2026-12-18.md")
+        self.assertIn(both.stdout, (path, path * 2), "a run that finds the report of the other prints nothing")
         self.assertEqual(sorted(os.listdir(d.reports)), ["2026-12-11.md", "2026-12-18.md"], "no temporary file is left")
         self.assertEqual(d.report("2026-12-18.md"), "- Shipped the planned reporting work.\n")
         self.assertIn(week, d.everything_written())

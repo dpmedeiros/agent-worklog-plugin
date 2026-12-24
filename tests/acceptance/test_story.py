@@ -29,12 +29,12 @@ class Story(DiaryCase):
         after_close = s.work("2026-12-25T17:01:00", "2026-12-25T17:20:00")
 
         friday = d.run("weekly", now="2026-12-25T17:05:00")
-        self.assertEqual((friday.status, friday.stdout, friday.written()), (0, "", [WEEK]))
+        self.assertEqual((friday.status, friday.stdout, friday.written()), (0, d.printed_path(WEEK), [WEEK]))
         self.assertEqual(friday.tokens, once(before_close))
         self.assertEqual(friday.digest.splitlines()[0], "Work digest for the week closing Friday 2026-12-25 "
                                                         "(2026-12-18 17:00 to 2026-12-25 17:00)")
 
-        for retry in ("2026-12-26T10:00:00", "2026-12-28T09:00:00", "2026-12-29T09:00:00"):
+        for retry in ("2026-12-28T09:00:00", "2026-12-29T09:00:00"):
             with self.subTest(retry=retry):
                 run = d.run("weekly", now=retry)
                 self.assertEqual((run.status, run.stdout, run.prompts, run.written()), (0, "", [], []))
@@ -44,7 +44,7 @@ class Story(DiaryCase):
         self.assertEqual(tokens_in(shown.stdout), once(after_close))
         self.assertTrue(shown.stdout.startswith("Work digest for 2026-12-25 17:00 to 2026-12-29 14:00"), shown.stdout)
         preview = d.run("report", now="2026-12-29T14:00:00")
-        self.assertEqual((preview.status, preview.stdout, preview.written()), (0, "", [DRAFT]))
+        self.assertEqual((preview.status, preview.stdout, preview.written()), (0, d.printed_path(DRAFT), [DRAFT]))
         self.assertEqual(preview.tokens, once(after_close))
 
         in_the_week = s.work("2026-12-30T11:00:00", "2027-01-01T16:59:59")
@@ -63,7 +63,7 @@ class Story(DiaryCase):
         self.assertEqual(d.deleted, {"early"})
         request = d.run("report", "--from", "2026-12-01", "--to", "2026-12-31", now="2027-02-10T10:00:00")
         name = "2026-12-01--2026-12-31.md"
-        self.assertEqual((request.status, request.written()), (0, [name]))
+        self.assertEqual((request.status, request.stdout, request.written()), (0, d.printed_path(name), [name]))
         self.assertEqual(request.tokens, once(before_close + after_close + in_the_week[:1]))
         self.assertNotIn(fresh[0], request.digest)
         warning = d.report(name).splitlines()[0]

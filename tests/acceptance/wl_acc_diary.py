@@ -168,6 +168,10 @@ class Diary:
         make_private_dirs(os.path.dirname(path), self.w.run)
         return write_file(path, text)
 
+    def printed_path(self, name):
+        """What a command that wrote this report prints: its full path on a line."""
+        return os.path.join(self.reports, name) + "\n"
+
     def report(self, name):
         path = os.path.join(self.reports, name)
         return read_file(path) if os.path.isfile(path) else None

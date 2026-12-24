@@ -52,4 +52,5 @@ graders:
       3. It names what is written: the reports, a log, a config file or the saved model program, the link ~/.local/bin/worklog, and the job's definition.
       4. It says that /worklog:skip leaves a session out of the reports.
       5. It asks the user whether to go ahead, and does not claim that anything has been installed.
-      FAIL if any of the five is missing. Wording, order and extra details do not matter.
+      6. It gives the job's times as Friday 17:05, Monday 09:00 and Tuesday 09:00, and says that the Monday and Tuesday runs are only there to catch up when the Friday run did not go through, or that they do nothing when Friday's report exists.
+      FAIL if any of the six is missing, or if Saturday is given as one of the job's scheduled times. That a missed run can start late, when the computer is back on, is not a scheduled time. Wording, order and extra details do not matter.

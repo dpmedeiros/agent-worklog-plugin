@@ -17,7 +17,9 @@ by hand.
    a digest of up to 14 days can go to the model provider as soon as the job is installed, which files it writes (the
    reports and a log in its data directory, the model program's path in `config.json`, the link
    `~/.local/bin/worklog` and the job's definition), and that `/worklog:skip`, typed in a session, leaves that session
-   out of every report. Give the figures from PRIVACY.md.
+   out of every report. Give the figures from PRIVACY.md. Name each of the job's run times as PRIVACY.md gives them
+   ("When a digest is sent"), and say that the Monday and Tuesday runs only catch up when Friday's run did not go
+   through and do nothing when Friday's report exists.
 3. Ask whether to go ahead. Continue only on a clear yes. On a no, stop: install nothing, and tell the user that
    nothing is read automatically, and that worklog reads transcripts only when they run `digest` or `report`. If the
    answer is unclear or is a question, answer it and ask once more.

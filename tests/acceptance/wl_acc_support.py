@@ -37,6 +37,10 @@ Intended difference: `/<ns>:weekly-report` and `worklog` with a closing quote be
 mark a report session; the frozen CLI takes both for work. See test_diff_report_commands.py.
 Intended difference: without `osascript` on PATH the plugin notifies through `notify-send`; the frozen
 CLI only tries `osascript`. See NotificationDifferential in test_diff_report.py.
+Intended difference: a `weekly` that writes its report prints the full path of it; the frozen CLI prints nothing.
+`assert_same_jobs` expects exactly the path of the report that the frozen CLI wrote in the same step.
+Intended difference: the log line of a failed model run ends with the full path of the saved digest; the line of the
+frozen CLI ends with the reason. `assert_same_jobs` expects exactly that ending on exactly those lines.
 
 Additions. The frozen CLI has none of these, so they are tested by their results through the plugin CLI
 alone, with fake schedulers (wl_acc_schedule.py):
@@ -181,6 +185,7 @@ def plugin_launch():
 # ---------------------------------------------------------------------------------------------------------------
 
 RECORDED_AT = re.compile(r'("recorded_at"\s*:\s*)"[^"]*"')
+FAILED_REPORT = re.compile(r"^\S+ report for (\d{4}-\d\d-\d\d) failed: .*$", re.MULTILINE)
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[0-9:.+-]+ ", re.MULTILINE)
 
 
@@ -264,6 +269,7 @@ class StepResult:
     def __init__(self, status, stdout, stderr, seconds):
         self.status, self.stdout, self.stderr, self.seconds = status, stdout, stderr, seconds
         self.after = {}
+        self.reports_written = []  # full paths of the reports that the step created or replaced
 
 
 class Outcome:
@@ -646,6 +652,7 @@ class World:
     def run_step(self, launch, step):
         if step.before:
             step.before()
+        reports = self.report_files()
         if step.parallel:
             with concurrent.futures.ThreadPoolExecutor(max_workers=len(step.parallel)) as pool:
                 results = list(pool.map(lambda child: self.invoke(launch, child), step.parallel))
@@ -655,7 +662,17 @@ class World:
         else:
             combined = self.invoke(launch, step)
         combined.after = self.state_after_step()
+        combined.reports_written = sorted(path for path, state in self.report_files().items()
+                                          if reports.get(path) != state)
         return combined
+
+    def report_files(self):
+        """Full path -> (inode, change time) of every report in any data directory of the world, without the digests."""
+        paths = [os.path.join(directory, name) for directory, _directories, names in os.walk(self.run)
+                 for name in names if os.path.basename(directory) == "reports"]
+        reports = [path for path in paths if path.endswith(".md") and not path.endswith(".digest.md")]
+        states = {path: os.lstat(path) for path in reports}
+        return {path: (status.st_ino, status.st_mtime_ns) for path, status in states.items()}
 
     def state_after_step(self):
         """The visible state right after a step, so intermediate states are compared too, not only the last one."""
@@ -829,15 +846,30 @@ class AcceptanceCase(unittest.TestCase):
 
     def compare_jobs(self, w, steps, anchors, plugin=None):
         """Run `weekly` steps with the plugin and `report --catch-up` with the frozen CLI, which is its job without
-        the cleanup. They must agree on everything but the store (see forget_store)."""
+        the cleanup. They must agree on everything but the store (see forget_store), the printed path of a new
+        report and the logged path of a digest (see assert_same_jobs)."""
         self.assertEqual({tuple(step.args) for step in steps}, {("weekly",)})
         reference = w.execute(reference_launch(), [catch_up_twin(step) for step in steps])
         candidate = w.execute(plugin or plugin_launch(), steps)
         forget_store(reference)
         forget_store(candidate)
         anchors(reference)
-        self.assert_same(reference, candidate)
+        self.assert_same_jobs(reference, candidate)
         return reference, candidate
+
+    def assert_same_jobs(self, reference, candidate):
+        """The outcomes agree once the frozen CLI, which prints nothing, is taken to print the path of the report that
+        it wrote in a step, and to name the digest at the end of the log line of a failed model run. A step that wrote
+        no report must print nothing in both."""
+        for result in reference.results:
+            result.stdout += "".join(path + "\n" for path in result.reports_written)
+        log = reference.tree.get(reference.wl("logs/worklog.log"))
+        if log is not None:
+            reports = os.path.join(reference.world.worklog, "reports")
+            log.content = FAILED_REPORT.sub(
+                lambda line: f"{line[0]}; the digest is saved at {os.path.join(reports, line[1] + '.digest.md')}",
+                log.content)
+        self.assert_same(reference, candidate)
 
     def assert_same(self, reference, candidate):
         """Fail (one sub-test per differing step, and one for the final tree) unless the outcomes agree."""

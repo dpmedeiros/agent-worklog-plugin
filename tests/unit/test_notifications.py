@@ -79,6 +79,10 @@ class NotificationCase(kit.ContractCase):
         paths = [os.path.join(parent, name) for parent, _, names in os.walk(self.worklog_home) for name in names]
         return {os.path.relpath(path, self.worklog_home): kit.read_text(path) for path in paths}
 
+    def printed_path(self, name):
+        """What a command that wrote this report prints, in bytes."""
+        return os.fsencode(os.path.join(self.worklog_home, "reports", name) + "\n")
+
     def report(self, message=READY):
         """(exit status, stdout, stderr, stored files) of a scheduled run that starts with an empty data directory.
 
@@ -93,6 +97,7 @@ class NotificationCase(kit.ContractCase):
         wanted = (1, ".digest.md") if message == FAILED else (0, ".md")
         self.assertEqual(done.returncode, wanted[0], done.stderr[-400:])
         self.assertIn(os.path.join("reports", FRIDAY + wanted[1]), files)
+        self.assertEqual(done.stdout, b"" if message == FAILED else self.printed_path(FRIDAY + ".md"))
         return done.returncode, done.stdout, done.stderr, files
 
     def silenced_report(self, message=READY):
@@ -160,8 +165,10 @@ class RequestedReportTest(NotificationCase):
                   "2026-12-01--2026-12-15.digest.md"),
     }
 
-    def run_with_model(self, *command, exit_code):
-        """Run the command with work to report; returns what it did and the messages it showed."""
+    def run_with_model(self, *command, report, exit_code):
+        """Run the command with work to report; returns what it did and the messages it showed.
+
+        It prints the path of the file `report`, or nothing when the model fails."""
         self.use_tools()
         notifier = self.add_fake("notify-send")
         shutil.rmtree(self.worklog_home, ignore_errors=True)
@@ -177,15 +184,17 @@ class RequestedReportTest(NotificationCase):
 
         done = self.run_entry(*command)
 
-        self.assertEqual((done.returncode, done.stdout), (1 if exit_code else 0, b""), done.stderr[-400:])
+        wanted = (1, b"") if exit_code else (0, self.printed_path(report))
+        self.assertEqual((done.returncode, done.stdout), wanted, done.stderr[-400:])
         self.assertEqual(len(model.calls()), 1)
         return done, [call["argv"][-1] for call in notifier.calls()]
 
     def test_one_notification_names_the_friday_or_the_range_in_plain_words(self):
-        for name, (options, dates, _digest) in self.REQUESTS.items():
+        for name, (options, dates, digest) in self.REQUESTS.items():
+            report = digest.replace(".digest.md", ".md")
             for exit_code, outcome in ((0, "ready"), (3, "failed")):
                 with self.subTest(request=name, outcome=outcome):
-                    _done, messages = self.run_with_model("report", *options, exit_code=exit_code)
+                    _done, messages = self.run_with_model("report", *options, report=report, exit_code=exit_code)
 
                     self.assertEqual(len(messages), 1, messages)
                     for word in dates + (outcome,):
@@ -195,7 +204,7 @@ class RequestedReportTest(NotificationCase):
     def test_a_failed_model_run_prints_one_line_with_the_reason_and_the_path_of_the_digest(self):
         for name, (options, _dates, digest) in self.REQUESTS.items():
             with self.subTest(request=name):
-                done, _messages = self.run_with_model("report", *options, exit_code=3)
+                done, _messages = self.run_with_model("report", *options, report=None, exit_code=3)
 
                 path = os.path.join(self.worklog_home, "reports", digest)
                 self.assertTrue(os.path.isfile(path), path)
@@ -203,10 +212,11 @@ class RequestedReportTest(NotificationCase):
                 self.assertIn(self.REASON, done.stderr.decode("utf-8"))
                 self.assertIn(path, done.stderr.decode("utf-8"))
 
-    def test_the_scheduled_job_prints_nothing_when_its_model_run_succeeds_or_fails(self):
+    def test_the_scheduled_job_prints_at_most_the_path_of_its_report(self):
         for exit_code in (0, 3):
             with self.subTest(exit_code=exit_code):
-                self.assertEqual(self.run_with_model("weekly", exit_code=exit_code)[0].stderr, b"")
+                done, _messages = self.run_with_model("weekly", report=FRIDAY + ".md", exit_code=exit_code)
+                self.assertEqual(done.stderr, b"")
 
 
 class UnaffectedCommandTest(NotificationCase):

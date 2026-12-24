@@ -1124,8 +1124,9 @@ def write_report(runtime, span, notice, work):
     try:
         text = summarize(runtime.harness, runtime.bundled_rules, digest) if work.sessions else no_work_report(span)
     except ReportError as error:
-        log(f"report for {span.stem} failed: {error}")
-        write_atomic(report_path(span.stem, ".digest.md"), digest)
+        saved = report_path(span.stem, ".digest.md")
+        log(f"report for {span.stem} failed: {error}; the digest is saved at {saved}")
+        write_atomic(saved, digest)
         return str(error)
     write_atomic(report_path(span.stem), with_notice(text, notice).strip() + "\n")
     return None
@@ -1199,6 +1200,7 @@ def command_digest(args, runtime):
 
 
 def command_report(args, runtime):
+    """Have the model write the report of the span; prints its path. A failed run saves the digest instead."""
     run_link_step(runtime.link_steps.for_request, runtime.entry_path)
     request = make_request(args, runtime)
     refuse_replacing(request.span, args.force)
@@ -1208,7 +1210,9 @@ def command_report(args, runtime):
     notify(outcome_message(span_words(request.span), failure is None, None))
     if failure is not None:
         say(f"{failure}; the digest is saved at {report_path(request.span.stem, '.digest.md')}")
-    return 0 if failure is None else 1
+        return 1
+    print(report_path(request.span.stem))
+    return 0
 
 
 def text_to_save():
@@ -1245,7 +1249,9 @@ def outcome_message(words, is_written, advice):
 
 
 def weekly_report(runtime):
-    """Report the week that closed last unless its report exists. Exit status 1 when the model run failed."""
+    """Report the week that closed last unless its report exists; prints the path of the report it writes.
+
+    Exit status 1 when the model run failed."""
     close_day = latest_close(now()).date()
     reported = reported_fridays()
     if close_day in reported:
@@ -1261,7 +1267,10 @@ def weekly_report(runtime):
         log(f"no report covers the work before the 14 days of the report for {span.stem}; to report it, run: "
             f"worklog report {advice}")
     notify(outcome_message(span.stem, failure is None, advice))
-    return 0 if failure is None else 1
+    if failure is not None:
+        return 1
+    print(report_path(span.stem))
+    return 0
 
 
 def command_weekly(args, runtime):
@@ -1310,7 +1319,8 @@ def build_parser(description, extra_commands=()):
                              "without reading any session; not with --json, --from or --to")
     digest.set_defaults(handler=command_digest)
 
-    report = commands.add_parser("report", help="summarize the work of a span with a headless model run")
+    report = commands.add_parser(
+        "report", help="summarize the work of a span with a headless model run; prints the report's path")
     add_range_options(report)
     add_force_option(report)
     report.set_defaults(handler=command_report)
@@ -1320,7 +1330,8 @@ def build_parser(description, extra_commands=()):
     add_force_option(save)
     save.set_defaults(handler=command_save)
 
-    weekly = commands.add_parser("weekly", help="the scheduled job: report the week that closed last")
+    weekly = commands.add_parser(
+        "weekly", help="the scheduled job: report the week that closed last; prints the report's path")
     weekly.set_defaults(handler=command_weekly)
 
     add_commands(commands, extra_commands)

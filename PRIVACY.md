@@ -139,7 +139,12 @@ cron the job runs at the next scheduled time and each time the computer starts. 
 soon as you install, when the Friday that closed last has no report yet and there is work since your newest report,
 at most 14 days before that Friday.
 
-After that the job runs four times a week, in local time: Friday 17:05, Saturday 10:00, Monday 09:00 and Tuesday 09:00.
+After that the job runs three times a week, in local time: Friday 17:05, Monday 09:00 and Tuesday 09:00. The Friday run
+writes the report. The Monday and Tuesday runs only catch up when the Friday run did not go through. When Friday's
+report exists, they do nothing. A Friday run that was missed because the computer was off or asleep can also start late,
+when the computer is back on, whatever the day. systemd does it once it is running again (`Persistent=true`), and
+launchd does it after the computer wakes. cron does it only at the next start of the computer (`@reboot`) or at its
+next time.
 A run sends a digest only when `reports/<Friday>.md` for the Friday that closed last does not exist, and only when its
 period has work sessions. If the model run fails, the run saves the digest as `<Friday>.digest.md`, and the next run
 sends it again.

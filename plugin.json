@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "worklog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reads your Claude Code sessions and writes a short report of your work each week.",
   "author": {
     "name": "worklog contributors"

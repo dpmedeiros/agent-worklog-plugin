@@ -30,7 +30,7 @@ class ForeignLines(AcceptanceCase):
                 self.assertEqual((run.status, run.stderr), (0, ""))
                 outside, lines = m.cron_block()
                 self.assertIn(outside, allowed)
-                self.assertEqual(len(lines), 5)
+                self.assertEqual(len(lines), 4)
                 self.assertNotIn(b"/old/job", read_bytes(m.table))
 
                 run = m.run("uninstall")
@@ -63,7 +63,7 @@ class ForeignLines(AcceptanceCase):
         run = m.install("cron")
         self.assertEqual((run.status, run.stderr), (0, ""))
         outside, lines = m.cron_block()
-        self.assertEqual((outside, len(lines)), (HEAD + added, 5))
+        self.assertEqual((outside, len(lines)), (HEAD + added, 4))
         self.assertEqual([call.argv for call in run.calls[-2:]], [["crontab", "-l"], ["crontab", "-"]])
 
     def test_a_second_read_that_fails_or_shows_a_broken_block_stops_the_write(self):

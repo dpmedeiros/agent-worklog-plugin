@@ -9,6 +9,10 @@ through your own `claude` program and saves the answer as the week's report. Wor
 and runs nothing when a session ends. What is read, what leaves your machine and what is kept is described in
 [PRIVACY.md](PRIVACY.md). Read it before you install.
 
+The job runs on Friday at 17:05, Monday at 09:00 and Tuesday at 09:00, local time. The Monday and Tuesday runs are only
+there to catch up when the Friday run did not go through. When Friday's report exists, they do nothing. PRIVACY.md
+has the detail.
+
 ## Requirements
 
 - `python3` 3.9 or later, first on `PATH` (the weekly job runs `python3`)
@@ -39,11 +43,12 @@ claude plugin marketplace update agent-plugin-marketplace
 claude plugin update worklog@agent-plugin-marketplace
 ```
 
-An installed job needs no new `install` after an update. Each run of the job moves the link `~/.local/bin/worklog`
-to the newest version in the plugin cache, and the job runs through that link, so the new version starts with the next
-run. `digest` (not `digest --dates`), `report` and `save` of a newer version move the link at once when its target
-is gone or older. If Claude Code has removed the old version, the job cannot start, so if reports stop after an update,
-run `install` again.
+An installed job needs no new `install` after an update, except when the times change. Each run of the job moves the
+link `~/.local/bin/worklog` to the newest version in the plugin cache, and the job runs through that link, so the new
+version starts with the next run. An update does not change the times of an installed job, so if you installed version
+0.1.0, run `install` again to drop its Saturday run. `digest` (not `digest --dates`), `report` and `save` of a newer
+version move the link at once when its target is gone or older. If Claude Code has removed the old version, the job
+cannot start, so if reports stop after an update, run `install` again.
 
 The weekly job is a separate step. To set it up, ask Claude Code to set up worklog. The
 [setup skill](skills/worklog-setup/SKILL.md) explains what is read, asks for your consent and then runs `install`.
@@ -59,13 +64,13 @@ real path in place of the placeholder:
 `--scheduler launchd`, `--scheduler systemd` or `--scheduler cron` to choose one. It then does the following:
 
 - It saves the path of the `claude` program in `config.json` in the data directory
-  ([where that is](PRIVACY.md#where-files-are-kept)). It takes the path from `--claude-bin`, else
-  `WORKLOG_CLAUDE_BIN`, else `claude` on `PATH`. It refuses a shell script found on `PATH`.
+  ([where that is](PRIVACY.md#where-files-are-kept); by default `~/.local/share/worklog`). It takes the path from
+  `--claude-bin`, else `WORKLOG_CLAUDE_BIN`, else `claude` on `PATH`. It refuses a shell script found on `PATH`.
 - It links `~/.local/bin/worklog` to the plugin's entry point.
 - It writes the job's definition and loads it. Run `worklog uninstall` before you switch to another scheduler.
 
-It prints what it did. The job can run at once, and then reports up to 14 days of work. Put `~/.local/bin` on your
-`PATH` to run the commands below as `worklog`.
+It prints what it did, including the data directory and the path of `config.json`. The job can run at once, and then
+reports up to 14 days of work. Put `~/.local/bin` on your `PATH` to run the commands below as `worklog`.
 
 A report runs the model program named by `WORKLOG_CLAUDE_BIN`, else the one that `install` saved. It does not search
 `PATH`. With neither, a report that needs a model fails, and the message says to run `worklog install` or to set
@@ -105,6 +110,10 @@ A range report is saved as `reports/2026-12-01--2026-12-15.md`. If that file exi
 replace it unless you add `--force`, so a report you edited stays. A range that starts before the oldest transcript on
 your computer says that the report may be incomplete before then.
 
+`report` writes the preview as `reports/<Friday>.draft.md`, named for the Friday that will close the week. A new
+`report` or `save` replaces that draft, edited or not. `report`, `save` and `weekly` print the path of the report
+they write.
+
 The other commands:
 
 - `save` stores report text from standard input as the draft of the open week, or as the report of a range.
@@ -113,9 +122,15 @@ The other commands:
   days. When an older stretch is left uncovered, the log and the notification name the `--from` and `--to` that report
   it.
 
+If the model run of `report` or `weekly` fails, worklog leaves `reports/<name>.digest.md` in place of the report. After
+a failed `report`, run it again yourself. The job never retries a requested report. After a failed `weekly` run, the
+job's next run tries that week again.
+
+Do not rename a draft to `<Friday>.md`. That name counts as the week's report, so the job skips the week.
+
 To leave a session out of every report, type `/worklog:skip` in it. Reports already written are unchanged.
 
-Reports are saved in the `reports` folder of the data directory.
+Reports are saved in the `reports` folder of the data directory, `~/.local/share/worklog/reports` by default.
 
 ## Known limits
 

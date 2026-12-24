@@ -4,9 +4,10 @@ The model is a fake shell program that records its arguments, standard input, en
 a capture directory and answers as the test says. No real model is ever called. The plugin must give the fake the
 same argument vector, input, environment and working directory as the frozen CLI, write the same files, log the same
 lines and exit with the same status. `World.closed_week` plants the report of the week before, so the plugin's span is
-the week that the frozen CLI reports; see `compare_jobs` in wl_acc_support.py. One difference is intended:
-without CLAUDE_HOME the rules come from the plugin's own skills/weekly-report, not from ~/.claude; those expectations
-are literal.
+the week that the frozen CLI reports; see `compare_jobs` in wl_acc_support.py. Three differences are intended. Without
+CLAUDE_HOME the rules come from the plugin's own skills/weekly-report, not from ~/.claude; those expectations are
+literal. And the plugin prints the path of a report that it wrote and logs the path of the digest that a failed model
+run left; see `assert_same_jobs`.
 """
 
 import os
@@ -140,7 +141,9 @@ class ReportDifferential(AcceptanceCase):
             self.assertNotIn("Work from the week before", stdin)
             self.assertNotIn("Scratch run", stdin)
 
-        self.compare_jobs(w, steps, anchors)
+        _reference, plugin = self.compare_jobs(w, steps, anchors)
+        self.assertEqual([plugin.stdout(0), plugin.stdout(1)],
+                         [os.path.join(w.worklog, "reports", LAST + ".md") + "\n", ""], "only a new report is named")
 
     def test_the_model_gets_the_same_prompt_for_a_varied_week(self):
         """Every kind of session of wl_acc_catalog.py, and seeded random ones, in the week of the scheduled report."""
@@ -363,7 +366,7 @@ class ReportRulesLocation(AcceptanceCase):
         entry = reference.tree[path]
         self.assertIn(old, entry.content)
         entry.content = entry.content.replace(old, new)
-        self.assert_same(reference, plugin)
+        self.assert_same_jobs(reference, plugin)
 
     def test_without_claude_home_the_plugins_own_rules_are_the_only_difference(self):
         w = self.home_world()
@@ -480,8 +483,8 @@ class NotificationDifferential(AcceptanceCase):
                          [result.stderr for result in reference.results])
 
     def assert_adds_only_notify_send_calls(self, w, steps, statuses, messages):
-        """The plugin calls notify-send with `messages`; in everything else it equals the frozen CLI, which is
-        silent without osascript."""
+        """The plugin calls notify-send with `messages`; in everything else it equals the frozen CLI, which
+        notifies nobody without osascript."""
         reference = w.execute(reference_launch(), [catch_up_twin(step) for step in steps])
         plugin = w.execute(plugin_launch(), steps)
         forget_store(reference)
@@ -491,7 +494,7 @@ class NotificationDifferential(AcceptanceCase):
         calls = plugin.notification_calls("notify-send")
         plugin.tree = {path: entry for path, entry in plugin.tree.items()
                        if not path.startswith("capture/notify-send-")}
-        self.assert_same(reference, plugin)
+        self.assert_same_jobs(reference, plugin)
         self.assert_same_stderr(reference, plugin)
         self.assertEqual(calls, [["Weekly report", message] for message in messages],
                          "the plugin's notify-send calls")
