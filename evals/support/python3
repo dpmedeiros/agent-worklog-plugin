@@ -2,7 +2,7 @@
 # Stand-in for python3: the clock of the case, the case's own `claude` first on PATH, and a log of each worklog call.
 WORKLOG_NOW=$(cat "$HOME/.clock")
 export WORKLOG_NOW TZ=UTC PATH="$HOME/.local/bin:$PATH"
-case "$1" in */bin/worklog) ;; *) exec /usr/bin/python3 "$@" ;; esac
+case "$1" in */scripts/worklog | */bin/worklog) ;; *) exec /usr/bin/python3 "$@" ;; esac
 program=$1
 /usr/bin/python3 "$@"
 status=$?

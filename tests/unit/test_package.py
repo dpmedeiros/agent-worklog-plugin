@@ -22,7 +22,7 @@ CLAUDE_MANIFEST = ".claude-plugin/plugin.json"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 FIXED_FIELDS = {"name": "worklog", "author": {"name": "worklog contributors"}, "license": "Apache-2.0"}
 SHARED_FIELDS = ("name", "version", "description", "author", "license")
-PROGRAM = "bin/worklog"
+PROGRAM = "scripts/worklog"
 MAX_DESCRIPTION = 1024  # characters, for a skill
 SKIP_COMMAND = "commands/skip.md"
 SKIP_REPLY = (
@@ -35,7 +35,7 @@ REPORT_SKILL = "skills/weekly-report/SKILL.md"
 REPORT_REFERENCES = "skills/weekly-report/references"
 REFERENCES = ["writing-rules.md"]  # the job puts every file of that directory into its prompt
 README_LINKS = ("PRIVACY.md", SETUP_SKILL)
-SKILL_PROGRAM = '"${CLAUDE_SKILL_DIR}/../../bin/worklog"'
+SKILL_PROGRAM = '"${CLAUDE_SKILL_DIR}/../../scripts/worklog"'
 
 FENCED_BLOCK = re.compile(r"^ *(```|~~~).*?^ *\1", re.MULTILINE | re.DOTALL)
 CODE_SPAN = re.compile(r"`[^`\n]*`")
@@ -47,7 +47,7 @@ HOME_PATH = re.compile(r"/(?:Users|home)/([\w.-]+)")
 EMAIL = re.compile(r"[\w.%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*)")
 RESERVED_DOMAIN = re.compile(r"(?:.*\.)?(?:example\.(?:com|net|org)|example|test|invalid)", re.IGNORECASE)
 BELOW_HOME = re.compile(r"(?:~|\$HOME|\$\{HOME\})/[\w./-]*")
-CODE_BELOW_HOME = ("~/.claude", "~/.local/share/worklog", "~/.local/bin/worklog")  # all that bin/ and lib/ may name
+CODE_BELOW_HOME = ("~/.claude", "~/.local/share/worklog", "~/.local/bin/worklog")  # all that the code may name
 
 # What the documents said about the hook, the stored records, the cleanup and `--week`, all of it gone. A space
 # in a pattern stands for any white space, because the texts are wrapped.
@@ -211,6 +211,11 @@ def hook_problems(root):
     return ["hooks: not expected"] if os.path.lexists(os.path.join(root, "hooks")) else []
 
 
+def bin_problems(root):
+    """claude.ai and Cowork refuse a plugin with a `bin` directory at the top, so a marketplace would not list it."""
+    return ["bin: not expected"] if os.path.lexists(os.path.join(root, "bin")) else []
+
+
 def command_problems(root):
     fields, body = split_skill(text_of(root, SKIP_COMMAND))
     if fields is None:
@@ -369,7 +374,7 @@ def content_problems(root):
 def code_path_problems(root):
     """Paths below the home directory in the code. There is no default model program, so none may be named there."""
     return [f"{name}:{number}: path below home {match.group()}"
-            for name in all_files(root) if name.startswith(("bin" + os.sep, "lib" + os.sep))
+            for name in all_files(root) if name.startswith(("scripts" + os.sep, "lib" + os.sep))
             for number, line in enumerate(text_of(root, name).split("\n"), 1)
             for match in BELOW_HOME.finditer(line) if match.group().rstrip("./") not in CODE_BELOW_HOME]
 
@@ -389,6 +394,9 @@ class RepositoryTest(unittest.TestCase):
 
     def test_the_package_has_no_hook(self):
         self.assert_none(hook_problems(kit.REPO_ROOT))
+
+    def test_the_package_has_no_bin_directory_at_the_top(self):
+        self.assert_none(bin_problems(kit.REPO_ROOT))
 
     def test_the_skip_command_is_only_for_the_user_and_asks_for_the_fixed_reply(self):
         self.assert_none(command_problems(kit.REPO_ROOT))
@@ -436,7 +444,7 @@ description: Use when setting worklog up.
 Read `${CLAUDE_SKILL_DIR}/../../PRIVACY.md`. After a yes:
 
 ```sh
-"${CLAUDE_SKILL_DIR}/../../bin/worklog" install
+"${CLAUDE_SKILL_DIR}/../../scripts/worklog" install
 ```
 
 It covers up to 14 days, without a session that ran `/worklog:skip`. After a no, nothing is read. After a removal the
@@ -509,19 +517,20 @@ MISTAKES = {  # check, file, text in it, its replacement, what the problem names
     "link out of the plugin": (link_problems, "README.md", "PRIVACY.md#top", "../", r"link to \.\./ leads nowhere"),
     "skill path one level short": (link_problems, SETUP_SKILL, SETUP_PATH, SETUP_PATH.replace("../", "", 1),
                                    r"SKILL\.md:5: .*leads nowhere"),
-    "skill path in a code block": (link_problems, SETUP_SKILL, "bin/worklog", "bin/log", r"SKILL\.md:8: .*bin/log"),
+    "skill path in a code block": (link_problems, SETUP_SKILL, "scripts/worklog", "scripts/log",
+                                   r"SKILL\.md:8: .*scripts/log"),
     "Linux home path": (content_problems, "PRIVACY.md", "Mail", "\n/" + "home/someone/x", r"md:2: home path"),
     "macOS home path": (content_problems, "PRIVACY.md", "Mail", "\n/" + "Users/someone", r"md:2: home path"),
     "email address": (content_problems, "PRIVACY.md", "example.test", "mail" + ".org", r"md:1: email address"),
     "lookalike of a reserved domain": (content_problems, "PRIVACY.md", "example.test", "myexample" + ".com",
                                    r"md:1: email"),
     "a default program below home": (code_path_problems, PROGRAM, "~/.claude", "~/.claude-demo/bin/tool",
-                                     r"^bin/worklog:1: path below home ~/\.claude-demo/bin/tool"),
+                                     r"^scripts/worklog:1: path below home ~/\.claude-demo/bin/tool"),
     "a default program by variable": (code_path_problems, PROGRAM, "~/.claude", "$HOME/bin/tool",
-                                      r"^bin/worklog:1: path below home \$HOME/bin/tool"),
+                                      r"^scripts/worklog:1: path below home \$HOME/bin/tool"),
 }
-CHECKS = (manifest_problems, hook_problems, command_problems, skill_problems, setup_order_problems, readme_problems,
-          link_problems, content_problems, code_path_problems, retired_problems, stated_problems)
+CHECKS = (manifest_problems, hook_problems, bin_problems, command_problems, skill_problems, setup_order_problems,
+          readme_problems, link_problems, content_problems, code_path_problems, retired_problems, stated_problems)
 
 
 class ChecksTest(kit.ContractCase):
@@ -550,6 +559,14 @@ class ChecksTest(kit.ContractCase):
         os.mkdir(os.path.join(root, "hooks"))
 
         self.assertEqual(hook_problems(root), ["hooks: not expected"])
+
+    def test_a_bin_directory_is_reported_only_at_the_top(self):
+        root = self.package("bin", VALID)
+        os.makedirs(os.path.join(root, "lib", "bin"))
+        self.assertEqual(bin_problems(root), [])
+        os.mkdir(os.path.join(root, "bin"))
+
+        self.assertEqual(bin_problems(root), ["bin: not expected"])
 
     def test_a_skill_description_may_have_1024_characters_and_no_more(self):
         for length, count in ((1024, 0), (1025, 1)):

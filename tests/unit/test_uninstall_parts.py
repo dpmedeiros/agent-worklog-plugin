@@ -25,7 +25,7 @@ class UninstallCase(sched.SchedulingCase):
         for path in (world.plist, world.service, world.timer):
             sched.write_bytes(path, b"demo")
         sched.write_bytes(world.table, FOREIGN + sched.OLD_BLOCK)
-        world.set_link(world.path("gone", "bin", "worklog"))
+        world.set_link(world.path("gone", sched.ENTRY))
         sched.write_bytes(world.config, b'{"claude_bin": "/x/claude"}')
         sched.write_bytes(os.path.join(world.data, "sessions", "2026", "12", "2026-12-14-demo.json"), b"{}")
         world.data_before = self.data_files(world)
@@ -143,7 +143,8 @@ class ForeignLinkTest(UninstallCase):
             world.before = sched.described(world.link)
             return world.run("uninstall")
 
-        cases = {"another program": "/x/bin/worklog-old", "not in bin": "/x/worklog", "a file": None}
+        cases = {"another program": "/x/scripts/worklog-old", "not in scripts": "/x/worklog",
+                 "in sbin": "/x/sbin/worklog", "a file": None}
         for name, world, _target, done in self.table(cases, uninstall_beside):
             with self.subTest(name):
                 self.assert_ok(done)

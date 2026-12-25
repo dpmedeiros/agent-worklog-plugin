@@ -22,6 +22,7 @@ from typing import NamedTuple
 
 import contract_kit as kit
 
+ENTRY = os.path.join("scripts", "worklog")  # the place of the entry point in a plugin
 GUARDED_ENTRY = os.path.join(kit.HERE, "guarded_entry.py")
 SCHEDULERS = ("launchd", "systemd", "cron")
 PROGRAMS = {"launchd": "launchctl", "systemd": "systemctl", "cron": "crontab"}
@@ -215,7 +216,7 @@ class World:
         present = (os.path.exists(self.plist), os.path.exists(self.service) or os.path.exists(self.timer), block)
         return [name for name, is_there in zip(SCHEDULERS, present) if is_there]
 
-    def copy_plugin(self, entry=os.path.join("bin", "worklog"), directory=os.path.join("cache", "own")):
+    def copy_plugin(self, entry=ENTRY, directory=os.path.join("cache", "own")):
         """A copy of the plugin whose entry point has another place in it, such as sbin/worklog; returns that file."""
         plugin = self.path(directory)
         shutil.copytree(kit.LIB_DIR, os.path.join(plugin, "lib"), ignore=shutil.ignore_patterns("__pycache__"))

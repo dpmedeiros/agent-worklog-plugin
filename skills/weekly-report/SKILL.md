@@ -13,20 +13,20 @@ text runs as the scheduled job, those rules are already included below under the
 
 ## Steps (interactive use)
 
-Run only `digest` and `save`, always through `"${CLAUDE_SKILL_DIR}/../../bin/worklog"` and never a `worklog` found on
+Run only `digest` and `save`, always through `"${CLAUDE_SKILL_DIR}/../../scripts/worklog"` and never a `worklog` found on
 PATH: `report` and `weekly` start another model run.
 
-1. Run `"${CLAUDE_SKILL_DIR}/../../bin/worklog" digest --dates`. It prints `now`, `span` (of the preview) and
+1. Run `"${CLAUDE_SKILL_DIR}/../../scripts/worklog" digest --dates`. It prints `now`, `span` (of the preview) and
    `last_week` (`from`, `to`, `report_path`, `report_exists`); it reads no transcript. Then choose by the request, and
    run a digest only for the span the answer is about; an offer of another span says nothing of what it holds:
    - Last week, "my Wednesday update", a presentation of the past week: if `last_week.report_exists` is true, show
      the file `last_week.report_path` and stop. If it is false, say that the scheduled report is missing, and run
-     `"${CLAUDE_SKILL_DIR}/../../bin/worklog" digest --json --from <last_week.from> --to <last_week.to>`.
+     `"${CLAUDE_SKILL_DIR}/../../scripts/worklog" digest --json --from <last_week.from> --to <last_week.to>`.
      Treat that as any range.
    - This week, "so far", or no time named: if `span.start` is less than two days before `span.end`, say so and offer
-     to show the last scheduled report (`last_week`). Run `"${CLAUDE_SKILL_DIR}/../../bin/worklog" digest --json`.
+     to show the last scheduled report (`last_week`). Run `"${CLAUDE_SKILL_DIR}/../../scripts/worklog" digest --json`.
    - Any other time: turn the words into dates, taking today from `now`, and run
-     `"${CLAUDE_SKILL_DIR}/../../bin/worklog" digest --json --from <first day> --to <last day>`.
+     `"${CLAUDE_SKILL_DIR}/../../scripts/worklog" digest --json --from <first day> --to <last day>`.
      A date is `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, the last day is included, `--to` needs `--from`, and a `--to` later
      than today is cut to now.
 2. Name the span's dates in the answer, then read the digest. Its fields are `span`, `first_line`, `report_path`,
@@ -43,11 +43,11 @@ PATH: `report` and `weekly` start another model run.
    for a range `save --from <X> --to <Y>` with exactly the `--from` and `--to` given to the digest command:
 
    ```
-   "${CLAUDE_SKILL_DIR}/../../bin/worklog" save <<'EOF'
+   "${CLAUDE_SKILL_DIR}/../../scripts/worklog" save <<'EOF'
    <the report text>
    EOF
 
-   "${CLAUDE_SKILL_DIR}/../../bin/worklog" save --from <X> --to <Y> <<'EOF'
+   "${CLAUDE_SKILL_DIR}/../../scripts/worklog" save --from <X> --to <Y> <<'EOF'
    <the report text>
    EOF
    ```

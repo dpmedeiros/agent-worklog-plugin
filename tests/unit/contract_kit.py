@@ -26,7 +26,7 @@ sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.realpath(os.environ.get("WORKLOG_UT_REPO") or os.path.join(HERE, os.pardir, os.pardir))
-ENTRY_PATH = os.path.join(REPO_ROOT, "bin", "worklog")
+ENTRY_PATH = os.path.join(REPO_ROOT, "scripts", "worklog")
 LIB_DIR = os.path.join(REPO_ROOT, "lib")
 PACKAGE_DIR = os.path.join(LIB_DIR, "worklog")
 

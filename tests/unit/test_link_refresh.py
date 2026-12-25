@@ -42,7 +42,7 @@ def write_version(plugin, version):
 
 
 class RefreshCase(sched.SchedulingCase):
-    def prepare(self, world, own="2.0.0", entry=os.path.join("bin", "worklog")):
+    def prepare(self, world, own="2.0.0", entry=sched.ENTRY):
         """A copy of the plugin with its own version, in a home without transcripts."""
         world.entry = world.copy_plugin(entry)
         write_version(world.path("cache", "own"), own)
@@ -53,7 +53,7 @@ class RefreshCase(sched.SchedulingCase):
         """Another copy of the plugin, reduced to what the refresh looks at; returns its entry point."""
         plugin = world.path("cache", "other")
         write_version(plugin, version)
-        return sched.write_bytes(os.path.join(plugin, "bin", "worklog"), b"#!/bin/sh\nexit 97\n", 0o755)
+        return sched.write_bytes(os.path.join(plugin, sched.ENTRY), b"#!/bin/sh\nexit 97\n", 0o755)
 
     def digest(self, world, entry=None):
         return world.run("digest", entry=entry or world.entry)
@@ -97,7 +97,7 @@ class TargetTest(RefreshCase):
         for name, own in {"no own version": NO_FILE, "an own version": "0.0.1"}.items():
             with self.subTest(name):
                 world = self.prepare(self.world(), own)
-                world.set_link(world.path("cache", "gone", "bin", "worklog"))
+                world.set_link(world.path("cache", "gone", sched.ENTRY))
 
                 self.assert_printed_silently(self.digest(world))
 
@@ -105,7 +105,7 @@ class TargetTest(RefreshCase):
                 self.assertEqual(len(world.log_lines()), 1, world.log_lines())
 
     def test_a_relative_target_is_read_from_the_directory_of_the_link(self):
-        relative = os.path.join("..", "..", "..", "cache", "other", "bin", "worklog")
+        relative = os.path.join("..", "..", "..", "cache", "other", sched.ENTRY)
         for name, (version, is_replaced) in {"equal": ("2.0.0", False), "lower": ("1.0.0", True)}.items():
             with self.subTest(name):
                 world = self.prepare(self.world())
@@ -126,11 +126,11 @@ class TargetTest(RefreshCase):
 
         self.assert_repointed(world)
 
-    def test_an_entry_point_that_is_not_bin_worklog_leaves_even_a_link_without_a_target_alone(self):
-        for entry in (os.path.join("sbin", "worklog"), os.path.join("bin", "worklog-dev")):
+    def test_an_entry_point_that_is_not_scripts_worklog_leaves_even_a_link_without_a_target_alone(self):
+        for entry in (os.path.join("sbin", "worklog"), os.path.join("scripts", "worklog-dev")):
             with self.subTest(entry):
                 world = self.prepare(self.world(), entry=entry)
-                target = world.path("cache", "gone", "bin", "worklog")
+                target = world.path("cache", "gone", sched.ENTRY)
                 world.set_link(target)
 
                 self.assert_printed_silently(self.digest(world))
@@ -151,7 +151,7 @@ class TargetTest(RefreshCase):
             return self.digest(world)
 
         kinds = ("nothing", "a file", "a directory", "ROOT/gone/worklog", "ROOT/gone/sbin/worklog",
-                 "ROOT/gone/bin/worklog-old")
+                 "ROOT/gone/scripts/worklog-old", "ROOT/gone/x/worklog")
         for name, world, _kind, done in self.table({kind: kind for kind in kinds}, digest_beside):
             with self.subTest(name):
                 self.assert_printed_silently(done)

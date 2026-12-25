@@ -2,7 +2,7 @@
 
 `WORKLOG_HOME` when non-empty, else `$XDG_DATA_HOME/worklog` when `XDG_DATA_HOME` is an absolute path as given, else
 `~/.local/share/worklog`. Everything the tool stores follows that one directory, and the other candidates are neither
-used nor mentioned. Every test runs `bin/worklog` as a child process whose HOME and working directory are temporary,
+used nor mentioned. Every test runs `scripts/worklog` as a child process whose HOME and working directory are temporary,
 then looks for stored data in the whole temporary tree, so data in a wrong place is found and named.
 """
 

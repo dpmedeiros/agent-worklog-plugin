@@ -1,7 +1,8 @@
 """Synthetic transcripts and runs of the entry point, for the tests of what a report covers.
 
-A report reads the transcripts under `$CLAUDE_HOME/projects`. These helpers write such transcripts, run `bin/worklog` as
-a child process with a fixed clock (`WORKLOG_NOW`) and a fixed time zone, and read what it printed and wrote.
+A report reads the transcripts under `$CLAUDE_HOME/projects`. These helpers write such transcripts, run
+`scripts/worklog` as a child process with a fixed clock (`WORKLOG_NOW`) and a fixed time zone, and read what it printed
+and wrote.
 
 Moments are ISO texts with an explicit offset, such as `2026-12-18T17:00:00-05:00`, so no expected value depends on the
 code under test or on the machine's own zone.

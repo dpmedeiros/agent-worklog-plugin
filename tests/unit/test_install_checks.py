@@ -351,26 +351,26 @@ class UnwritableValueTest(InstallCase):
 
 
 class EntryPointTest(InstallCase):
-    def test_an_entry_point_whose_real_path_is_not_bin_worklog_is_refused_whatever_name_started_it(self):
+    def test_an_entry_point_whose_real_path_is_not_scripts_worklog_is_refused_whatever_name_started_it(self):
         def install_from(world, case):
             place, is_linked = case
             entry = world.copy_plugin(place)
             if is_linked:
-                os.makedirs(world.path("linked", "bin"))
-                os.symlink(entry, world.path("linked", "bin", "worklog"))
+                os.makedirs(world.path("linked", "scripts"))
+                os.symlink(entry, world.path("linked", sched.ENTRY))
             world.entry = entry
             world.add_scheduler("cron")
             world.before = world.snapshot()
-            return self.install(world, entry=world.path("linked", "bin", "worklog") if is_linked else entry)
+            return self.install(world, entry=world.path("linked", sched.ENTRY) if is_linked else entry)
 
         sbin = os.path.join("sbin", "worklog")
-        cases = {"another directory": (sbin, False), "another name": (os.path.join("bin", "worklog-dev"), False),
-                 "a link named bin/worklog": (sbin, True)}
+        cases = {"another directory": (sbin, False), "another name": (os.path.join("scripts", "worklog-dev"), False),
+                 "a link named scripts/worklog": (sbin, True)}
         for name, world, _case, done in self.table(cases, install_from):
             with self.subTest(name):
                 self.assert_refused(world, done, world.before, world.entry)
 
-    def test_a_link_with_another_name_to_a_bin_worklog_is_accepted(self):
+    def test_a_link_with_another_name_to_a_scripts_worklog_is_accepted(self):
         world = self.world()
         started = world.path("started")
         entry = world.copy_plugin()
@@ -379,6 +379,33 @@ class EntryPointTest(InstallCase):
         self.assert_ok(self.install(world, entry=started))
 
         self.assertEqual(os.readlink(world.link), entry)
+
+    def test_a_link_to_another_entry_point_is_replaced(self):
+        world = self.world()
+        entry = world.copy_plugin()
+        world.set_link(world.path("cache", "gone", sched.ENTRY))
+
+        self.assert_ok(self.install(world, entry=entry))
+
+        self.assertEqual(os.readlink(world.link), entry)
+
+    def test_anything_else_in_place_of_the_link_is_refused(self):
+        def install_beside(world, kind):
+            entry = world.copy_plugin()
+            world.add_scheduler("cron")
+            if kind == "a file":
+                sched.write_bytes(world.link, b"mine", 0o755)
+            elif kind == "a directory":
+                os.makedirs(world.link)
+            else:
+                world.set_link(kind)
+            world.before = world.snapshot()
+            return self.install(world, entry=entry)
+
+        kinds = ("a file", "a directory", "/x/worklog", "/x/sbin/worklog", "/x/scripts/worklog-old")
+        for name, world, _kind, done in self.table({kind: kind for kind in kinds}, install_beside):
+            with self.subTest(name):
+                self.assert_refused(world, done, world.before, world.link)
 
 
 class SafeOutputTest(InstallCase):

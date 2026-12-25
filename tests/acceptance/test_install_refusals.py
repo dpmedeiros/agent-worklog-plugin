@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-from wl_acc_schedule import BEGIN, END, Machine
+from wl_acc_schedule import BEGIN, END, FOREIGN_TARGETS, Machine, versioned_plugin
 from wl_acc_support import AcceptanceCase, write_file
 
 BLOCK = BEGIN + b"\n0 9 * * 1 /bin/true\n" + END + b"\n"
@@ -77,6 +77,25 @@ class Refusals(AcceptanceCase):
         with self.subTest(case="link to another program"):
             m.set_link(tool)
             self.assert_refused(m, m.install("cron"), r"\.local/bin/worklog")
+        for name in FOREIGN_TARGETS:
+            with self.subTest(case=name):
+                m.set_link("/gone/" + name)
+                self.assert_refused(m, m.install("cron"), r"\.local/bin/worklog")
+        with self.subTest(case="directory"):
+            os.remove(m.link)
+            os.mkdir(m.link)
+            self.assert_refused(m, m.install("cron"), r"\.local/bin/worklog")
+
+    def test_an_entry_point_that_is_not_scripts_worklog(self):
+        for name in ("tools/worklog", "myscripts/worklog", "scripts/worklog-old"):
+            with self.subTest(entry=name):
+                w = self.world()
+                entry = versioned_plugin(w, "copy", "0.9.0")
+                moved = os.path.join(os.path.dirname(os.path.dirname(entry)), name)
+                os.makedirs(os.path.dirname(moved), exist_ok=True)
+                os.rename(entry, moved)
+                m = Machine(w, entry=moved)
+                self.assert_refused(m, m.install("cron"), re.escape(moved))
 
     def test_a_job_of_another_scheduler(self):
         cases = (("launchd", "systemd", "launchd|LaunchAgents"), ("systemd", "cron", "systemd"),

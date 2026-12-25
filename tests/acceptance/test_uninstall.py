@@ -3,7 +3,7 @@
 import os
 import unittest
 
-from wl_acc_schedule import BEGIN, END, Machine, QUESTIONS, SCHEDULERS, UNLOAD_CALLS, read_bytes
+from wl_acc_schedule import BEGIN, END, FOREIGN_TARGETS, Machine, QUESTIONS, SCHEDULERS, UNLOAD_CALLS, read_bytes
 from wl_acc_support import AcceptanceCase, make_record, snapshot, write_file
 
 FOREIGN = b"0 1 * * * /bin/true\n"
@@ -13,7 +13,7 @@ def plant_every_definition(m):
     for path in [m.plist, *m.units]:
         write_file(path, "an earlier definition\n")
     m.set_table(FOREIGN + BEGIN + b"\n0 9 * * 1 /old/job\n" + END + b"\n")
-    m.set_link("/gone/bin/worklog")
+    m.set_link("/gone/scripts/worklog")
 
 
 class Uninstall(AcceptanceCase):
@@ -109,6 +109,18 @@ class Uninstall(AcceptanceCase):
             self.assert_same_tree(run.before, run.after)
         m.set_link(tool)
         with self.subTest(case="link to another program"):
+            run = m.run("uninstall")
+            self.assertEqual(run.status, 0, run.stderr)
+            self.assert_same_tree(run.before, run.after)
+        for name in FOREIGN_TARGETS:
+            with self.subTest(case=name):
+                m.set_link("/gone/" + name)
+                run = m.run("uninstall")
+                self.assertEqual(run.status, 0, run.stderr)
+                self.assert_same_tree(run.before, run.after)
+        with self.subTest(case="directory"):
+            os.remove(m.link)
+            os.mkdir(m.link)
             run = m.run("uninstall")
             self.assertEqual(run.status, 0, run.stderr)
             self.assert_same_tree(run.before, run.after)

@@ -1,6 +1,6 @@
 """Run an entry point inside a fence: `python guarded_entry.py <root> <platform> <entry> [arguments...]`.
 
-The scheduling tests start `bin/worklog` through this file. An audit hook stops the process at once (exit status 99,
+The scheduling tests start `scripts/worklog` through this file. An audit hook stops the process at once (exit status 99,
 one line in `<root>/guard-violation`) when it is about to start a program or change a file outside `<root>`. Python's
 own fallback matters here: a child whose environment has no PATH is looked up in /bin and /usr/bin, where this machine
 has a real `systemctl`. The hook resolves each program name the way `subprocess` does, that fallback included.
