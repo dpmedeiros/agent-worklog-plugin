@@ -6,7 +6,7 @@ everything from the repository root.
 
 ```sh
 python3 -B -m unittest discover -s tests/unit -t tests/unit
-WORKLOG_PLUGIN_CLI="$PWD/bin/worklog" python3 -B -m unittest discover -s tests/acceptance -t tests/acceptance
+WORKLOG_PLUGIN_CLI="$PWD/scripts/worklog" python3 -B -m unittest discover -s tests/acceptance -t tests/acceptance
 ```
 
 `-B` matters: compiled files hold paths of your home directory, and `test_package.py` fails when it finds one.
@@ -23,8 +23,8 @@ ls tests/unit | grep '^test_' | xargs -P 6 -I{} python3 -B -m unittest discover 
 
 - `tests/unit` checks parts: the reader of Claude Code transcripts, the span of a report, the model run, notifications,
   `install` and `uninstall`, and the package files (manifests, skills, links, no personal data). Some tests import the
-  modules in `lib/worklog`; others start `bin/worklog`.
-- `tests/acceptance` checks the program from outside. It starts `bin/worklog` and looks at the output and the files.
+  modules in `lib/worklog`; others start `scripts/worklog`.
+- `tests/acceptance` checks the program from outside. It starts `scripts/worklog` and looks at the output and the files.
   Where both can do the same, it compares the plugin with the reference program; other expected results are literal.
 - `tests/reference/worklog-frozen` is the reference program: a frozen copy of the single script that this plugin was
   made from. Only its default path of the model program was replaced by a neutral one. The acceptance tests stop when

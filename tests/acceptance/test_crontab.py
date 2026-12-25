@@ -45,7 +45,7 @@ class ForeignLines(AcceptanceCase):
             with self.subTest(crontab=name):
                 m = Machine(self.world())
                 m.set_table(table)
-                m.set_link("/gone/bin/worklog")
+                m.set_link("/gone/scripts/worklog")
                 if failure:
                     m.fail("crontab", "-l", failure)
                 run = m.run("uninstall")

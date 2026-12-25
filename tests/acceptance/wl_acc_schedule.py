@@ -76,6 +76,9 @@ QUESTIONS = {  # asked only after the first call of UNLOAD_CALLS failed, so they
     "systemd": ["systemctl", "--user", "is-active", TIMER],
 }
 
+# Ends of link targets that are not worklog's own, however much they look like `scripts/worklog`.
+FOREIGN_TARGETS = ("sbin/worklog", "myscripts/worklog", "scripts/worklog-old", "tools/worklog")
+
 
 def read_bytes(path):
     with open(path, "rb") as stream:

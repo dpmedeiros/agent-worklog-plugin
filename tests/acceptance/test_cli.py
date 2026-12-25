@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import stat
 import unittest
 
 from wl_acc_support import AcceptanceCase, Step, plugin_cli, plugin_launch, plugin_root, read_file
@@ -52,6 +53,17 @@ class CommandLine(AcceptanceCase):
 
 
 class Package(AcceptanceCase):
+
+    def test_the_program_is_scripts_worklog_and_there_is_no_top_level_bin(self):
+        """claude.ai and Cowork refuse a plugin that has a top-level `bin`."""
+        root = plugin_root(plugin_cli())
+        self.assertFalse(os.path.lexists(os.path.join(root, "bin")), "a top-level bin")
+        entry = os.path.join(root, "scripts", "worklog")
+        self.assertTrue(os.path.lexists(entry), entry)
+        mode = os.lstat(entry).st_mode
+        self.assertTrue(stat.S_ISREG(mode), "a regular file, not a symlink")
+        self.assertEqual(mode & 0o111, 0o111, "executable")
+        self.assertEqual(os.path.realpath(plugin_cli()), os.path.realpath(entry), "the program under test")
 
     def test_the_package_has_no_hook(self):
         root = plugin_root(plugin_cli())

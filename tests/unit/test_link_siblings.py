@@ -18,7 +18,7 @@ import scheduling_kit as sched  # noqa: E402
 CACHE = os.path.join("cache", "market", "worklog")
 AT = "2026-12-22T12:00:00"
 REPORT = os.path.join("reports", "2026-12-18.md")
-ENTRY = os.path.join("bin", "worklog")
+ENTRY = sched.ENTRY
 MANIFEST = os.path.join(".claude-plugin", "plugin.json")
 
 
@@ -121,7 +121,7 @@ LEFT_ALONE = {
     "the link names a neighbour whose name only starts alike":
         lambda world: relink(world, world.path(add_version(world, "0.1.0", parent=CACHE + "-old"), ENTRY)),
     "the link names another file of the plugin":
-        lambda world: relink(world, world.path(CACHE, "0.1.0", "bin", "other")),
+        lambda world: relink(world, world.path(CACHE, "0.1.0", "scripts", "other")),
     "no link": lambda world: relink(world, None),
     "a file in place of the link": link_to_a_file,
 }

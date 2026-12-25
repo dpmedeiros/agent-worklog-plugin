@@ -5,7 +5,7 @@ description: Use when the user asks to set up, install, schedule, repair, reinst
 
 # Set up or remove worklog
 
-Run every command below through this plugin's own copy, `"${CLAUDE_SKILL_DIR}/../../bin/worklog"`, not through a
+Run every command below through this plugin's own copy, `"${CLAUDE_SKILL_DIR}/../../scripts/worklog"`, not through a
 `worklog` found on PATH. Never edit launchd, systemd or crontab files, the `~/.local/bin/worklog` link or `config.json`
 by hand.
 
@@ -26,7 +26,7 @@ by hand.
 4. Run `install` once:
 
    ```sh
-   "${CLAUDE_SKILL_DIR}/../../bin/worklog" install
+   "${CLAUDE_SKILL_DIR}/../../scripts/worklog" install
    ```
 
 5. Show the user the output. Say which scheduler was used and which model binary was saved, and repeat any warning.
@@ -42,7 +42,7 @@ only after the user has chosen what to change.
   the real program. Then run:
 
   ```sh
-  "${CLAUDE_SKILL_DIR}/../../bin/worklog" install --claude-bin "<path the user named>"
+  "${CLAUDE_SKILL_DIR}/../../scripts/worklog" install --claude-bin "<path the user named>"
   ```
 
   Never pass the refused path on your own, through `--claude-bin` or through `WORKLOG_CLAUDE_BIN`. If the user, knowing
@@ -55,7 +55,7 @@ only after the user has chosen what to change.
 Run:
 
 ```sh
-"${CLAUDE_SKILL_DIR}/../../bin/worklog" uninstall
+"${CLAUDE_SKILL_DIR}/../../scripts/worklog" uninstall
 ```
 
 Show the output. Say that the reports stay, and give the data directory path that the command printed. Tell the

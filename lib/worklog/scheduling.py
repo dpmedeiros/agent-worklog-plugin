@@ -55,7 +55,8 @@ MAX_INTERPRETER_LINE = 1024
 ENV_SHORT_OPTIONS_WITH_VALUE = "uCP"
 ENV_LONG_OPTIONS_WITH_VALUE = ("--unset", "--chdir")
 
-LINK_ENDING = os.sep + os.path.join("bin", "worklog")
+ENTRY_LOCATION = os.path.join("scripts", "worklog")  # where the entry point sits inside the plugin
+LINK_ENDING = os.sep + ENTRY_LOCATION
 PLUGIN_MANIFEST = os.path.join(".claude-plugin", "plugin.json")
 ORPHAN_MARKER = ".orphaned_at"
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*")
@@ -765,7 +766,7 @@ def refresh_stale_link(entry_path):
     """The step before `digest`, `report` and `save`: point ~/.local/bin/worklog at this entry point when its target is
     gone or older.
 
-    It never creates the link and never touches anything but a symlink to a `bin/worklog`. Logs one line when it moves
+    It never creates the link and never touches anything but a symlink to a `scripts/worklog`. Logs one line when it moves
     the link; a failure raises, and the core logs it."""
     link = link_path(user_home())
     own = os.path.realpath(entry_path)
@@ -781,15 +782,15 @@ def is_version_directory(path):
 
 
 def is_usable_entry(version_dir):
-    """The `bin/worklog` of a version directory is an executable regular file, and the version is not marked as
+    """The `scripts/worklog` of a version directory is an executable regular file, and the version is not marked as
     orphaned."""
-    entry = os.path.join(version_dir, "bin", "worklog")
+    entry = os.path.join(version_dir, ENTRY_LOCATION)
     return (is_executable_file(entry) and not os.path.islink(entry)
             and not os.path.lexists(os.path.join(version_dir, ORPHAN_MARKER)))
 
 
 def newest_sibling_entry(own_root):
-    """The `bin/worklog` of the highest version beside the plugin that is higher than its own, or None."""
+    """The `scripts/worklog` of the highest version beside the plugin that is higher than its own, or None."""
     own_version = version_numbers(own_root)
     parent = os.path.dirname(own_root)
     siblings = [os.path.join(parent, name) for name in os.listdir(parent)]
@@ -797,7 +798,7 @@ def newest_sibling_entry(own_root):
              and is_newer(version_numbers(path), own_version)]
     if not newer:
         return None
-    return os.path.join(max(newer, key=version_numbers), "bin", "worklog")
+    return os.path.join(max(newer, key=version_numbers), ENTRY_LOCATION)
 
 
 def is_in_plugin_cache(own_root):
@@ -811,7 +812,7 @@ def follow_newer_version(entry_path):
     the plugin cache. The next run then starts from it.
 
     It acts only for a copy that sits in the cache and a link that already names a version there, and touches only a
-    symlink to a `bin/worklog`. Logs one line when it moves the link; a failure raises, and the core logs it."""
+    symlink to a `scripts/worklog`. Logs one line when it moves the link; a failure raises, and the core logs it."""
     link = link_path(user_home())
     own = os.path.realpath(entry_path)
     own_root = plugin_root(own)
@@ -882,12 +883,12 @@ def refuse_claude_home_without_skill():
 def refuse_foreign_entry(entry):
     """The link must name an entry point that `uninstall` and the refresh will recognize as one."""
     if not entry.endswith(LINK_ENDING):
-        raise SchedulingError(f"{entry} is not a bin/worklog entry point, so a link to it would not be recognized")
+        raise SchedulingError(f"{entry} is not a scripts/worklog entry point, so a link to it would not be recognized")
 
 
 def refuse_foreign_link(link):
     if os.path.lexists(link) and not is_worklog_link(link):
-        raise SchedulingError(f"{link} exists and is not a symlink to a bin/worklog entry point; move it away first")
+        raise SchedulingError(f"{link} exists and is not a symlink to a scripts/worklog entry point; move it away first")
 
 
 def python_directory():

@@ -56,7 +56,7 @@ class FakeSchedulers(AcceptanceCase):
     def test_the_fakes_log_every_call_in_order_and_behave_like_the_real_programs(self):
         w = self.world()
         m = Machine(w)
-        m.set_link("/gone/bin/worklog")
+        m.set_link("/gone/scripts/worklog")
 
         def call(*argv, stdin=b""):
             return subprocess.run([os.path.join(w.bin, argv[0]), *argv[1:]], input=stdin, env={"LC_ALL": "C"},

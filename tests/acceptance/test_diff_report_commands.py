@@ -119,11 +119,19 @@ def shell_twin(name, new, plain, extra=None):
     return Twin(name, [shell(new, W2)] + after, [shell(plain, W2)] + after, kind, {F2: kind})
 
 
+# Transcripts from versions up to 0.1.1 name `bin/worklog`, later ones `scripts/worklog`.
 SAVE_NEW = '"/a b/bin/worklog" save --draft'
+SAVE_SCRIPTS = '"/a b/skills/weekly-report/../../scripts/worklog" save --draft'
 SAVE_PLAIN = "/a/bin/worklog save --draft"
 SHELL_TWINS = [
+    shell_twin("digest-unquoted", "/a/bin/worklog digest --json", "/a/bin/worklog digest --json"),
     shell_twin("digest-single-quoted", "'/a b/bin/worklog' digest --json", "/a/bin/worklog digest --json"),
     shell_twin("report-double-quoted", '"/a b/bin/worklog" report', "/a/bin/worklog report"),
+    shell_twin("scripts-unquoted", "/a/scripts/worklog digest --json", "/a/bin/worklog digest --json"),
+    shell_twin("scripts-single-quoted", "'/a b/scripts/worklog' report", "/a/bin/worklog report"),
+    shell_twin("scripts-double-quoted", SAVE_SCRIPTS, SAVE_PLAIN),
+    shell_twin("scripts-with-edit", SAVE_SCRIPTS, SAVE_PLAIN, edit),
+    later_twin("later-scripts-save", shell, SAVE_SCRIPTS, SAVE_PLAIN),
     shell_twin("save-double-quoted", SAVE_NEW, SAVE_PLAIN),
     shell_twin("save-with-edit", SAVE_NEW, SAVE_PLAIN, edit),
     later_twin("later-save", shell, SAVE_NEW, SAVE_PLAIN),
@@ -134,6 +142,7 @@ LOOKALIKE_COMMANDS = ["x:weekly-reporter", "x:weekly-report-extra", "x:weekly-re
                       "x:weekly-report:extra", "x:my-weekly-report", ":weekly-report", "x::weekly-report",
                       "a:b:weekly-report", "a b:weekly-report", "\u00e9:weekly-report"]
 LOOKALIKE_SHELL = ['"/a b/bin/worklog" sweep', "'/a b/bin/worklog' window", '"/a b/bin/worklog" digestion',
+                   '"/a b/scripts/worklog" sweep', '"/a b/scripts/worklog"save', '"/a b/scripts/worklog-old" save',
                    'worklog"" save', '"/a b/bin/worklog"save']
 
 

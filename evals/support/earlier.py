@@ -29,8 +29,8 @@ def in_home(directory, case, *calls, **variables):
     environment = dict(os.environ, HOME=os.path.dirname(work), **variables)
     subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(HERE, "home.py"), case], cwd=work, env=environment,
                    check=True)
-    return [subprocess.run([os.path.join(PLUGIN, "bin", "worklog")] + arguments, cwd=work, env=environment, check=True,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode("utf-8")
+    return [subprocess.run([os.path.join(PLUGIN, "scripts", "worklog")] + arguments, cwd=work, env=environment,
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode("utf-8")
             for arguments in calls]
 
 
@@ -78,7 +78,7 @@ def main(directory):
     for case in ("setup-yes", "setup-no", "setup-refused-script"):
         write_history(os.path.join(directory, case + ".jsonl"),
                       conversation("Set up worklog", "worklog-setup", calls, "answer-setup.md"))
-    program = f'"{PLUGIN}/skills/weekly-report/../../bin/worklog"'
+    program = f'"{PLUGIN}/skills/weekly-report/../../scripts/worklog"'
     rules = os.path.join(PLUGIN, "skills", "weekly-report", "references", "writing-rules.md")
     digests = (["digest", "--dates"], ["digest", "--json"] + RANGE)
     calls = [("Bash", {"command": f"{program} {shlex.join(arguments)}"}, printed)

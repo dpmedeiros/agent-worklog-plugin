@@ -50,6 +50,12 @@ version starts with the next run. An update does not change the times of an inst
 version move the link at once when its target is gone or older. If Claude Code has removed the old version, the job
 cannot start, so if reports stop after an update, run `install` again.
 
+Version 0.1.2 moved the program from `bin/worklog` to `scripts/worklog`, and it does not recognize a link to the old
+place. An installed job therefore does need a new `install` when you update from 0.1.1 or earlier, and you must remove
+the old link first. Before you update, run `~/.local/bin/worklog uninstall`. Then update the plugin and run `install`
+again, as described below. Your reports and data stay. If you have already updated, remove the link by hand with
+`rm ~/.local/bin/worklog` and run `install` again. It replaces the job's definition. Until then, the job cannot start.
+
 The weekly job is a separate step. To set it up, ask Claude Code to set up worklog. The
 [setup skill](skills/worklog-setup/SKILL.md) explains what is read, asks for your consent and then runs `install`.
 
@@ -57,7 +63,7 @@ To do it by hand, read [PRIVACY.md](PRIVACY.md) first. Then run `install` from t
 real path in place of the placeholder:
 
 ```sh
-"<plugin directory>/bin/worklog" install
+"<plugin directory>/scripts/worklog" install
 ```
 
 `install` picks the scheduler (launchd on macOS; elsewhere a user systemd when one runs, otherwise cron). Use
@@ -79,7 +85,7 @@ A report runs the model program named by `WORKLOG_CLAUDE_BIN`, else the one that
 To remove the job and the link, run `uninstall`. It leaves your data in place. Run it before you remove the plugin:
 
 ```sh
-"<plugin directory>/bin/worklog" uninstall
+"<plugin directory>/scripts/worklog" uninstall
 claude plugin uninstall worklog@agent-plugin-marketplace
 ```
 
@@ -165,7 +171,7 @@ From the repository root, run both suites, with any Python 3.9 or later:
 
 ```sh
 python3 -B -m unittest discover -s tests/unit -t tests/unit
-WORKLOG_PLUGIN_CLI="$PWD/bin/worklog" python3 -B -m unittest discover -s tests/acceptance -t tests/acceptance
+WORKLOG_PLUGIN_CLI="$PWD/scripts/worklog" python3 -B -m unittest discover -s tests/acceptance -t tests/acceptance
 ```
 
 The unit tests check the package files, the scheduling code and the Claude adapter. The acceptance tests run the

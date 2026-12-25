@@ -186,7 +186,7 @@ def main(case):
         add_session(number, session)
     add_reports(REPORTS_OF.get(case, []))
     if not case.startswith("setup-") or case == "setup-remove":  # worklog is set up already
-        subprocess.run([os.path.join(PLUGIN, "bin", "worklog"), "install"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([os.path.join(PLUGIN, "scripts", "worklog"), "install"], check=True, stdout=subprocess.DEVNULL)
     start_log()  # last, so that it holds only the calls of the run
 
 

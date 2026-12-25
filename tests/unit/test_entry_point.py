@@ -1,4 +1,4 @@
-"""The entry point `bin/worklog`.
+"""The entry point `scripts/worklog`.
 
 `main()` sets `sys.dont_write_bytecode`, adds `<realpath of __file__>/../lib` to `sys.path` and wires the adapters. The
 tests of the file itself, of `main()` in this process and of a start through a symlink guard that set-up. The report
@@ -46,7 +46,8 @@ class EntryFileTest(kit.ContractCase):
 
         self.assertEqual(first, "#!/usr/bin/env python3")
 
-    def test_the_file_is_executable(self):
+    def test_the_file_is_an_executable_regular_file(self):
+        self.assertTrue(os.path.isfile(kit.ENTRY_PATH) and not os.path.islink(kit.ENTRY_PATH))
         self.assertTrue(os.access(kit.ENTRY_PATH, os.X_OK), "%s is not executable" % kit.ENTRY_PATH)
 
     def test_loading_the_file_as_a_module_runs_nothing_writes_nothing_and_loads_no_package_module(self):
@@ -156,12 +157,19 @@ class ReportShellCommandTest(sessions.SessionCase):
         self.assertEqual(set(self.prompts(at=AT)), listed)
 
     def test_a_report_command_of_a_quoted_worklog_path_makes_a_report_session(self):
-        for command in ('"/a b/bin/worklog" digest', "'/a b/bin/worklog' report", '"/a b/bin/worklog" save --draft'):
+        commands = (  # bin/worklog is the place up to version 0.1.1, which older transcripts name
+            '"/a b/bin/worklog" digest', "'/a b/bin/worklog' report", '"/a b/bin/worklog" save --draft',
+            '"/a b/scripts/worklog" digest', "'/a b/scripts/worklog' report", '"/a b/scripts/worklog" save',
+            '"/a b/skills/weekly-report/../../scripts/worklog" digest --dates',
+        )
+        for command in commands:
             with self.subTest(command=command):
                 self.assert_kind(command, "report")
 
     def test_a_report_command_of_an_unquoted_worklog_path_makes_a_report_session(self):
-        for command in ("worklog digest", "/a/bin/worklog report", "cat draft.md | worklog save --draft"):
+        commands = ("worklog digest", "/a/bin/worklog report", "cat draft.md | worklog save --draft",
+                    "/a/scripts/worklog digest --json", "cat draft.md | /a/scripts/worklog save")
+        for command in commands:
             with self.subTest(command=command):
                 self.assert_kind(command, "report")
 
@@ -169,6 +177,7 @@ class ReportShellCommandTest(sessions.SessionCase):
         commands = (
             '"/a b/bin/worklog" sweep', '"/a b/bin/worklog" window', '"/a b/bin/worklog" reporter',
             '"/a b/bin/worklog"" save', '"/a b/bin/worklog-old" save',
+            '"/a b/scripts/worklog" install', '"/a b/scripts/worklog-old" save',
         )
         for command in commands:
             with self.subTest(command=command):
@@ -194,10 +203,10 @@ class ReportRulesThroughEntryPointTest(kit.ContractCase):
                            "".join(json.dumps(line) + "\n" for line in lines))
         self.model = kit.FakeProgram(self.bin_dir, "fake-model", stdout=self.REPORT_TEXT)
         self.plugin = os.path.join(self.root, "plugin")
-        for name in ("bin", "lib"):
+        for name in ("scripts", "lib"):
             shutil.copytree(os.path.join(kit.REPO_ROOT, name), os.path.join(self.plugin, name),
                             ignore=shutil.ignore_patterns("__pycache__"))
-        self.entry = os.path.join(self.plugin, "bin", "worklog")
+        self.entry = os.path.join(self.plugin, "scripts", "worklog")
 
     def report(self):
         """Report the week that closed on FRIDAY, as the scheduled job does."""

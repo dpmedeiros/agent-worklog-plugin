@@ -8,7 +8,7 @@ move a link whose target is missing or older to that copy.
 import os
 import unittest
 
-from wl_acc_schedule import Machine, cached_plugin, versioned_plugin
+from wl_acc_schedule import FOREIGN_TARGETS, Machine, cached_plugin, versioned_plugin
 from wl_acc_support import AcceptanceCase, read_file, write_file
 
 WEEK = "2026-12-18.md"
@@ -118,7 +118,7 @@ class LinkStep(LinkCase):
         m = self.machine("0.10.0")
         alias = os.path.join(m.w.base, "alias")
         os.symlink(os.path.join(m.w.base, "cache"), alias)
-        m.set_link(os.path.join(alias, "worklog", "0.9.0", "bin", "worklog"))
+        m.set_link(os.path.join(alias, "worklog", "0.9.0", "scripts", "worklog"))
         self.assertEqual(self.run_and_log(m, "weekly", entry=m.link)[0].status, 0)
         self.assert_link(m, self.trees["0.10.0"])
 
@@ -128,7 +128,8 @@ class LinkStep(LinkCase):
         tool = write_file(os.path.join(w.run, "other", "tool"), "someone's program\n", 0o755)
         clone = versioned_plugin(w, "clone", "0.1.0")
         for name, target in (("another program", tool), ("a development clone", clone),
-                             ("a dangling link elsewhere", "/gone/0.8.0/bin/worklog")):
+                             ("a dangling link elsewhere", "/gone/0.8.0/scripts/worklog"),
+                             *((name, os.path.join(self.cache, "0.9.0", name)) for name in FOREIGN_TARGETS)):
             with self.subTest(link=name):
                 m.set_link(target)
                 _run, log = self.run_and_log(m, "weekly", entry=own)
@@ -177,13 +178,14 @@ class LinkRefresh(LinkCase):
 
         tool = write_file(os.path.join(self.w.run, "other", "tool"), "someone's program\n", 0o755)
         own, older = self.trees["own"], self.trees["older"]
-        cases = (("target is gone", "/gone/0.8.0/bin/worklog", own, own),
+        cases = (("target is gone", "/gone/0.8.0/scripts/worklog", own, own),
                  ("0.9.0 to 0.10.0", older, own, own),
                  ("equal version", self.trees["same"], own, self.trees["same"]),
                  ("0.10.0 stays when 0.9.0 runs", own, older, own),
                  ("target without a version", self.trees["unversioned"], own, self.trees["unversioned"]),
                  ("another program", tool, own, tool),
-                 ("another program that is gone", "/gone/tool", own, "/gone/tool"))
+                 ("another program that is gone", "/gone/tool", own, "/gone/tool"),
+                 *((name, "/gone/" + name, own, "/gone/" + name) for name in FOREIGN_TARGETS))
         for name, target, running, expected in cases:
             with self.subTest(case=name):
                 self.m.set_link(target)
@@ -197,13 +199,19 @@ class LinkRefresh(LinkCase):
             write_file(self.m.link, "someone's file\n", 0o755)
             self.request()
             self.assertEqual(read_file(self.m.link), "someone's file\n")
+        with self.subTest(case="directory"):
+            os.remove(self.m.link)
+            os.mkdir(self.m.link)
+            self.request()
+            self.assertEqual((os.path.islink(self.m.link), os.listdir(self.m.link)), (False, []))
 
     def test_every_command_of_the_skill_moves_the_link(self):
         for command in ("digest", "report", "save"):
-            with self.subTest(command=command):
-                self.m.set_link(self.trees["older"])
-                self.request(command)
-                self.assert_link(self.m, self.trees["own"])
+            for target in (self.trees["older"], "/gone/0.8.0/scripts/worklog"):
+                with self.subTest(command=command, target=target):
+                    self.m.set_link(target)
+                    self.request(command)
+                    self.assert_link(self.m, self.trees["own"])
 
     def test_a_link_that_cannot_be_moved_is_logged_and_the_request_is_answered(self):
         if os.geteuid() == 0:

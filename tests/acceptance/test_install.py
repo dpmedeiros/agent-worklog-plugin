@@ -170,7 +170,7 @@ class Choices(InstallCase):
         newer = versioned_plugin(w, "new", "0.10.0")
         started_as = os.path.join(w.base, "started-as")
         os.symlink(m.entry, started_as)
-        for name, target in (("newer", newer), ("gone", "/gone/bin/worklog")):
+        for name, target in (("newer", newer), ("gone", "/gone/scripts/worklog")):
             with self.subTest(target=name):
                 m.set_link(target)
                 self.assert_installed(m.install("cron", entry=started_as))
