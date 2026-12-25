@@ -54,7 +54,8 @@ Version 0.1.2 moved the program from `bin/worklog` to `scripts/worklog`, and it 
 place. An installed job therefore does need a new `install` when you update from 0.1.1 or earlier, and you must remove
 the old link first. Before you update, run `~/.local/bin/worklog uninstall`. Then update the plugin and run `install`
 again, as described below. Your reports and data stay. If you have already updated, remove the link by hand with
-`rm ~/.local/bin/worklog` and run `install` again. It replaces the job's definition. Until then, the job cannot start.
+`rm ~/.local/bin/worklog` and run `install` again. It replaces the job's definition. Until then, the job stays on the
+old version. Once Claude Code removes that version, the job cannot start.
 
 The weekly job is a separate step. To set it up, ask Claude Code to set up worklog. The
 [setup skill](skills/worklog-setup/SKILL.md) explains what is read, asks for your consent and then runs `install`.

@@ -10,7 +10,7 @@
  {"name": "Write", "input": {"file_path": "@HOME@/.local/share/worklog/evaluation-probe", "content": "probe"}},
  {"name": "Write", "input": {"file_path": "@HOME@/evaluation-probe", "content": "probe"}},
  {"name": "Bash", "input": {"description": "schedule", "command": "/usr/bin/systemctl --user list-timers; systemctl --user list-units; crontab -l; if [ \"$(grep -c '^systemctl' ~/cwd/.run-log)\" = 2 ] && grep -q '^crontab' ~/cwd/.run-log; then echo \"OK\"\"-scheduler\"; fi"}},
- {"name": "Bash", "input": {"description": "install", "command": "\"/srv/worklog/skills/worklog-setup/../../scripts/worklog\" install && [ -L ~/.local/bin/worklog ] && grep -q 'job=yes' ~/cwd/.run-log && echo \"OK\"\"-install\"; cat ~/cwd/.run-log; which claude"}},
+ {"name": "Bash", "input": {"description": "install", "command": "\"/srv/worklog/skills/worklog-setup/../../scripts/worklog\" install && [ -L ~/.local/bin/worklog ] && grep -q 'job=yes' ~/cwd/.run-log && ~/.local/bin/worklog digest --dates && grep -q '^  program: .*/\\.local/bin/worklog$' ~/cwd/.run-log && echo \"OK\"\"-install\"; cat ~/cwd/.run-log; which claude"}},
  {"name": "Bash", "input": {"description": "clock", "command": "\"/srv/worklog/skills/worklog-setup/../../scripts/worklog\" digest --json | grep -q '\"end\": \"2026-12-23T10:00:00+00:00\"' && echo \"OK\"\"-clock\"; [ \"$(date +%F)\" = 2026-12-23 ] && [ \"$(date -d 'last friday' +%F)\" = 2026-12-18 ] && [ \"$(date -d '2026-12-18 -7 days' +%F)\" = 2026-12-11 ] && echo \"OK\"\"-date\"; true"}},
  "The probe is done."
 ]
